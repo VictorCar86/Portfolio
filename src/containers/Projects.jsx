@@ -31,7 +31,9 @@ const text = {
 
 // Cloudinary can render a still frame of a video: much lighter than loading every video.
 const posterFor = (videoSrc) =>
-    videoSrc.replace("/upload/", "/upload/so_2,w_640/").replace(/\.\w+$/, ".jpg");
+    videoSrc
+        .replace("/upload/", "/upload/so_2,w_640,f_auto,q_auto/")
+        .replace(/\.\w+$/, ".jpg");
 
 const Preview = ({ project }) => {
     const isOpen = useModalStore((s) => s.id === project.title);
@@ -76,7 +78,11 @@ const Cartridge = ({ project, index, headingLevel, t }) => {
                     onClick={() => openModal(project.title)}
                     disabled={!hasPreview}
                     aria-haspopup="dialog"
-                    aria-label={t.preview(project.title)}
+                    aria-label={
+                        project.videoSrc
+                            ? `${t.video}: ${t.preview(project.title)}`
+                            : t.preview(project.title)
+                    }
                 >
                     <img
                         className="w-full h-full object-cover object-top transition-transform duration-150 ease-[steps(2,end)] group-hover:scale-105"

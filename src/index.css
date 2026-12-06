@@ -3,17 +3,6 @@
 @tailwind utilities;
 
 :root {
-    --color-cream-50: #faebd7;
-    --color-cream-100: #fcdeba;
-    --color-cream-200: #e7c7a5;
-    --color-cream-300: #d2b18f;
-    --color-cream-400: #bd9a7a;
-    --color-cream-500: #a98365;
-    --color-cream-600: #946c4f;
-    --color-cream-700: #7f563a;
-    --color-cream-800: #6a3f24;
-    --color-cream-900: #55280f;
-
     /* Cozy 8-bit palette */
     --px-ink: #2b1d14;
     --px-bark: #5a3a22;
@@ -55,9 +44,44 @@
     h3 {
         @apply font-pixel;
     }
+    /* Focus ring with at least 3:1 contrast: ink on light surfaces, honey on dark ones. */
     :focus-visible {
-        outline: var(--px) solid var(--px-ember);
+        outline: var(--px) solid var(--px-ink);
         outline-offset: var(--px);
+    }
+    nav :focus-visible,
+    .pixel-frame--dark :focus-visible,
+    [role="tabpanel"] :focus-visible,
+    #mobile-menu :focus-visible {
+        outline-color: var(--px-honey);
+    }
+    /* Pixel controls can sit on any sky (day or night): they get a three-band
+       ink / honey / ink ring that stays visible on light and dark backgrounds. */
+    .pixel-btn,
+    .inventory-slot,
+    [role="tab"],
+    [data-menu-item] {
+        position: relative;
+    }
+    .pixel-btn:focus-visible,
+    .inventory-slot:focus-visible,
+    [role="tab"]:focus-visible,
+    [data-menu-item]:focus-visible {
+        outline: none;
+    }
+    .pixel-btn:focus-visible::after,
+    .inventory-slot:focus-visible::after,
+    [role="tab"]:focus-visible::after,
+    [data-menu-item]:focus-visible::after {
+        content: "";
+        position: absolute;
+        inset: calc(var(--px) * -3);
+        border: var(--px) solid var(--px-honey);
+        box-shadow:
+            0 0 0 var(--px) var(--px-ink),
+            inset 0 0 0 var(--px) var(--px-ink);
+        pointer-events: none;
+        z-index: 1;
     }
     [tabindex="-1"]:focus {
         outline: none;
@@ -293,24 +317,6 @@
 }
 
 @layer utilities {
-    .mainBackground {
-        background: linear-gradient(
-            0deg,
-            rgb(214, 197, 126) 0%,
-            rgba(189, 147, 84, 1) 33%,
-            rgba(158, 117, 64, 1) 66%,
-            rgba(133, 96, 63, 1) 100%
-        );
-    }
-
-    .leafShadow {
-        filter: drop-shadow(0px 0px 8px #ec9100);
-    }
-
-    .responsiveFontSize {
-        font-size: clamp(12px, 2.2vw, 1.5rem);
-    }
-
     .text-pixel-shadow {
         text-shadow: calc(var(--px) * 0.75) calc(var(--px) * 0.75) 0 var(--px-cream);
     }

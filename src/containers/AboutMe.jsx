@@ -16,7 +16,7 @@ const text = {
         restart: "Start over",
         showAll: "Show all the text",
         showDialog: "Back to the dialog",
-        hint: "Tap the dialog to skip the animation.",
+        skip: "Skip",
         page: (n, total) => `Page ${n} of ${total}`,
     },
     es: {
@@ -26,7 +26,7 @@ const text = {
         restart: "Volver a empezar",
         showAll: "Mostrar todo el texto",
         showDialog: "Volver al diálogo",
-        hint: "Toca el diálogo para saltar la animación.",
+        skip: "Saltar",
         page: (n, total) => `Página ${n} de ${total}`,
     },
 };
@@ -78,29 +78,22 @@ const Dialog = ({ lang, onShowAll }) => {
                     </p>
                 </div>
 
-                {/* The typed text is visual only; screen readers get the full page at once. */}
-                <button
-                    type="button"
+                {/* The typed text is visual only (click/tap skips it); screen readers get
+                    the whole page at once and keyboard users have the buttons below. */}
+                <div
                     onClick={next}
-                    className="relative block w-full min-h-[9.5rem] sm:min-h-[8rem] text-left leading-relaxed text-px-paper cursor-pointer"
-                    aria-label={done ? t.next : t.hint}
-                    aria-describedby="about-hint"
+                    className="relative min-h-[9.5rem] sm:min-h-[8rem] leading-relaxed text-px-paper cursor-pointer"
+                    aria-hidden="true"
                 >
-                    <span aria-hidden="true">{visible}</span>
+                    {visible}
                     {done && (
-                        <span
-                            className="absolute right-0 bottom-0 font-pixel text-px-honey animate-blink"
-                            aria-hidden="true"
-                        >
+                        <span className="absolute right-0 bottom-0 font-pixel text-px-honey animate-blink">
                             ▼
                         </span>
                     )}
-                </button>
+                </div>
                 <p className="sr-only" aria-live="polite">
                     {t.page(page + 1, total)}. {current}
-                </p>
-                <p id="about-hint" className="sr-only">
-                    {t.hint}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2 mt-4">
@@ -112,12 +105,9 @@ const Dialog = ({ lang, onShowAll }) => {
                     >
                         <span aria-hidden="true">◀</span> {t.prev}
                     </button>
-                    <button
-                        type="button"
-                        className="pixel-btn text-sm"
-                        onClick={() => setPage((p) => (isLast ? 0 : p + 1))}
-                    >
-                        {isLast ? t.restart : t.next} <span aria-hidden="true">▶</span>
+                    <button type="button" className="pixel-btn text-sm" onClick={next}>
+                        {!done ? t.skip : isLast ? t.restart : t.next}{" "}
+                        <span aria-hidden="true">▶</span>
                     </button>
                     <button
                         type="button"

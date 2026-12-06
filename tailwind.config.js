@@ -3,15 +3,6 @@ module.exports = {
     content: ["./dist/**/*.html", "./public/**/*.html", "./src/**/*.{js,jsx,ts,tsx}"],
     darkMode: "class", // or 'media' or 'class'
     theme: {
-        animatedSettings: {
-            animatedSpeed: 1000,
-            heartBeatSpeed: 500,
-            hingeSpeed: 2000,
-            bounceInSpeed: 750,
-            bounceOutSpeed: 750,
-            animationDelaySpeed: 500,
-            classes: [],
-        },
         extend: {
             screens: {
                 "-2xl": { max: "1535px" },
@@ -25,16 +16,6 @@ module.exports = {
                 body: ['"Outfit"', "ui-sans-serif", "system-ui", "sans-serif"],
             },
             colors: {
-                "cream-50": "#faebd7",
-                "cream-100": "#fcdeba",
-                "cream-200": "#e7c7a5",
-                "cream-300": "#d2b18f",
-                "cream-400": "#bd9a7a",
-                "cream-500": "#a98365",
-                "cream-600": "#946c4f",
-                "cream-700": "#7f563a",
-                "cream-800": "#6a3f24",
-                "cream-900": "#55280f",
                 // "Cozy 8-bit" limited palette
                 px: {
                     ink: "#2b1d14",
@@ -73,5 +54,5 @@ module.exports = {
             },
         },
     },
-    plugins: [require("tailwindcss-animatecss")],
+    plugins: [],
 };

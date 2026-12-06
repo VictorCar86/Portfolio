@@ -35,7 +35,7 @@ const LangButton = ({ className = "" }) => {
             className={clsx("pixel-btn pixel-btn--ghost text-sm", className)}
             type="button"
             onClick={toggleLang}
-            aria-label={lang === "en" ? "Cambiar a español" : "Switch to English"}
+            aria-label={`${next}: ${lang === "en" ? "cambiar a español" : "switch to English"}`}
         >
             <MdOutlineLanguage className="w-5 h-5" aria-hidden="true" />
             <span>{next}</span>

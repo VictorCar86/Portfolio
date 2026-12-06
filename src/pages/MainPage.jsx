@@ -10,7 +10,7 @@ import { playSfx } from "../utils/sfx";
 const SITE = "Victor Carreño";
 
 const Loading = ({ lang }) => (
-    <div className="flex justify-center py-20" role="status">
+    <div className="flex justify-center items-start min-h-[100dvh] py-20" role="status">
         <span className="pixel-frame pixel-frame--dark px-5 py-3 font-pixel text-lg text-px-honey">
             {lang === "en" ? "Loading" : "Cargando"}
             <span className="animate-blink" aria-hidden="true">
