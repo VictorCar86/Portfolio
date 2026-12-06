@@ -1,56 +1,80 @@
 import React from "react";
-import InfoSection from "../components/InfoSection";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
-import { GetByLanguage } from "../utils/languageTools";
-import FooterGrassGif from "../assets/images/footer-ghibli-grass.gif";
+import InfoSection from "../components/InfoSection";
+import PixelIcon from "../components/PixelIcon";
+import useLanguageStore from "../store/languageStore";
 
-const svgStyles = "w-9 h-9";
+const text = {
+    en: {
+        title: "Contact",
+        greeting: "Dear traveler,",
+        body: "Have an idea, a role or just want to say hi? Leave a letter in my mailbox and I'll write back as soon as I can.",
+        signature: "— Victor",
+        newTab: "(opens in a new tab)",
+    },
+    es: {
+        title: "Contacto",
+        greeting: "Querido viajero:",
+        body: "¿Tienes una idea, una vacante o solo quieres saludar? Deja una carta en mi buzón y te responderé en cuanto pueda.",
+        signature: "— Victor",
+        newTab: "(se abre en otra pestaña)",
+    },
+};
+
 const contactPages = [
     {
         name: "LinkedIn",
         href: "https://www.linkedin.com/in/victorcar86/",
-        svg: <FaLinkedin className={svgStyles} />,
+        Icon: FaLinkedin,
     },
-    {
-        name: "Github",
-        href: "https://github.com/VictorCar86",
-        svg: <FaGithub className={svgStyles} />,
-    },
+    { name: "GitHub", href: "https://github.com/VictorCar86", Icon: FaGithub },
 ];
 
 const Contact = () => {
+    const lang = useLanguageStore((s) => s.lang);
+    const t = text[lang];
+
     return (
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">Contact 📡</GetByLanguage>
-                    <GetByLanguage lang="es">Contacto 📡</GetByLanguage>
+                    {t.title}{" "}
+                    <PixelIcon name="letter" className="inline-block w-7 h-7 -mt-1" />
                 </>
             }
-            maxWidth="max-w-[450px]"
-            bgColor="bg-cream-600"
-            noBackground
+            maxWidth="max-w-3xl"
             customId="contact"
-            style={{
-                backgroundImage: `url(${FooterGrassGif})`,
-                backgroundSize: "600px 250px",
-                backgroundPositionY: "bottom",
-                backgroundPositionX: "right",
-            }}
         >
-            <div className="absolute top-[20%] sm:top-[23%] right-5 flex justify-between items-center gap-2 sm:gap-5 max-w-[200px] sm:max-w-none mx-auto font-bold">
-                {contactPages.map((page, index) => (
-                    <a
-                        className="block w-min h-min -md:mx-auto mb-1 border-4 border-amber-900 rounded-full p-2 hover:scale-110 transition-transform ease-out shadowLight"
-                        aria-label={`Link to ${page.name}'s profile`}
-                        href={page.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        key={index}
-                    >
-                        {page.svg}
-                    </a>
-                ))}
+            <div className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] items-center">
+                <div className="mailbox mx-auto" aria-hidden="true">
+                    <PixelIcon name="mailbox" className="w-28 h-28 sm:w-36 sm:h-36" />
+                    <PixelIcon name="letter" className="mailbox__letter w-10 h-10" />
+                </div>
+
+                {/* A lined paper letter */}
+                <div className="letter-paper p-5 sm:p-6 border-[length:var(--px)] border-px-ink">
+                    <p className="font-pixel text-xl mb-2">{t.greeting}</p>
+                    <p className="leading-[2rem] mb-3">{t.body}</p>
+                    <p className="font-pixel text-right text-px-wood mb-4">
+                        {t.signature}
+                    </p>
+                    <ul className="flex flex-wrap gap-3">
+                        {contactPages.map(({ name, href, Icon }) => (
+                            <li key={name}>
+                                <a
+                                    className="pixel-btn text-lg"
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <Icon className="w-6 h-6" aria-hidden="true" />
+                                    <span>{name}</span>
+                                    <span className="sr-only">{t.newTab}</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </div>
         </InfoSection>
     );

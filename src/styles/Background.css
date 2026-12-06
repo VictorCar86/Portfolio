@@ -1,0 +1,130 @@
+.pixel-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.pixel-scene__star {
+    animation: scene-twinkle 3.5s steps(1, end) infinite;
+}
+
+.pixel-scene__window {
+    animation: scene-flicker 4s steps(1, end) infinite;
+}
+
+.pixel-scene__smoke {
+    opacity: 0;
+    animation: scene-smoke 2.8s steps(7, end) infinite;
+}
+
+.pixel-scene__firefly {
+    animation: scene-firefly 5s steps(10, end) infinite;
+}
+
+.pixel-scene__cloud {
+    animation: scene-cloud 40s steps(80, end) infinite;
+}
+
+.pixel-scene__leaf {
+    opacity: 0;
+    animation: scene-leaf 9s steps(36, end) infinite;
+}
+
+@keyframes scene-twinkle {
+    0%,
+    70% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 0.2;
+    }
+}
+
+@keyframes scene-flicker {
+    0%,
+    90% {
+        fill: #d9a441;
+    }
+    93% {
+        fill: #f5c768;
+    }
+    96% {
+        fill: #c58f32;
+    }
+}
+
+@keyframes scene-smoke {
+    0% {
+        opacity: 0.9;
+        transform: translate(0, 0);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(6px, -24px);
+    }
+}
+
+@keyframes scene-firefly {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translate(0, 0);
+    }
+    30% {
+        opacity: 1;
+    }
+    50% {
+        transform: translate(6px, -8px);
+    }
+    70% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 0;
+        transform: translate(-4px, -14px);
+    }
+}
+
+@keyframes scene-cloud {
+    from {
+        transform: translateX(-40px);
+    }
+    to {
+        transform: translateX(40px);
+    }
+}
+
+@keyframes scene-leaf {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+    25% {
+        transform: translate(10px, 60px);
+    }
+    50% {
+        transform: translate(-6px, 120px);
+    }
+    75% {
+        transform: translate(12px, 180px);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(0, 240px);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pixel-scene__star,
+    .pixel-scene__window,
+    .pixel-scene__firefly,
+    .pixel-scene__smoke,
+    .pixel-scene__cloud {
+        animation: none;
+    }
+    .pixel-scene__leaf {
+        display: none;
+    }
+}

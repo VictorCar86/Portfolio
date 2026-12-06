@@ -1,81 +1,80 @@
 import React from "react";
-import {
-    FaLinkedin,
-    FaGithub,
-    // FaTwitter,
-} from "react-icons/fa";
-import LeafFall from "../components/LeafFall";
-import landscapeImg from "../assets/images/main_landscape.webp";
-import landscapeMobileImg from "../assets/images/main_landscape-mobile.webp";
+import { FaLinkedin, FaGithub } from "react-icons/fa";
+import PixelLeaf from "../components/PixelLeaf";
 import profileImg from "../assets/images/profile.webp";
 import { GetByLanguage } from "../utils/languageTools";
 
-const Home = () => {
-    return (
-        <section className="relative min-h-[640px] h-screen w-full bg-cream-100">
-            <picture>
-                <source media="(min-width: 640px)" srcSet={landscapeImg} />
-                <img
-                    className="absolute h-screen w-screen object-cover object-bottom sepia mask-deg"
-                    src={landscapeMobileImg}
-                    alt="Huge landscape with a mountain in the middel and colorful with sepia tones"
-                />
-            </picture>
+const socials = [
+    {
+        name: "LinkedIn",
+        href: "https://www.linkedin.com/in/victorcar86/",
+        Icon: FaLinkedin,
+    },
+    { name: "GitHub", href: "https://github.com/VictorCar86", Icon: FaGithub },
+];
 
-            <div
-                className="min-h-[640px] h-screen w-full flex flex-col-reverse justify-center items-center gap-6 sm:gap-10 md:gap-[8%] xl:gap-10 md:flex-row px-[7%] thin-text bg-transparent animate__zoomIn animate__animated animate__delay"
-                id="home"
-            >
-                <div>
-                    <h1 className="relative max-w-xs text-center font-bold text-[38px] leading-10 xl:max-w-none md:max-w-sm md:text-5xl md:text-left sm:max-w-none sm:text-[40px] z-10">
-                        Victor Manuel Carreño Peña
-                    </h1>
-                    <p className="text-2xl sm:text-3xl mb-1.5 mt-2.5 md:mt-3.5 font-bold text-center md:text-left">
-                        <GetByLanguage lang="en">💻 Web Developer</GetByLanguage>
-                        <GetByLanguage lang="es">💻 Desarrollador Web</GetByLanguage>
-                    </p>
-                    <div className="flex gap-5 -sm:grid -sm:gap-0 w-max mx-auto md:mx-0 font-medium strong-shadow">
-                        <a
-                            className="group block min-w-[106px] hover:font-bold tracking-wider hover:tracking-[0.028em]"
-                            aria-label="Link to Linkedin's profile"
-                            href="https://www.linkedin.com/in/victorcar86/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <FaLinkedin className="inline-block w-7 h-7 border-2 border-amber-900 rounded-md p-0.5 mr-3 my-1 bg-cream-100 group-hover:scale-110 transition-transform ease-out" />
-                            <span className="align-middle">LinkedIn</span>
-                        </a>
-                        <a
-                            className="group block min-w-[106px] hover:font-bold tracking-wider hover:tracking-wide"
-                            aria-label="Link to Github's profile"
-                            href="https://github.com/VictorCar86"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <FaGithub className="inline-block w-7 h-7 border-2 border-amber-900 rounded-md p-0.5 mr-3 my-1 bg-cream-100 group-hover:scale-110 transition-transform ease-out" />
-                            <span className="align-middle">Github</span>
-                        </a>
-                        {/* <a
-                            className='group block min-w-[106px] hover:font-bold tracking-wider hover:tracking-[0.0115em] '
-                            aria-label="Link to Twitter's profile"
-                            href="https://twitter.com/victorcar86_"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <FaTwitter className='inline-block w-7 h-7 border-2 border-amber-900 rounded-md p-0.5 mr-3 my-1 bg-cream-100 group-hover:scale-110 transition-transform ease-out' />
-                            <span className='align-middle'>Twitter</span>
-                        </a> */}
-                    </div>
-                </div>
-                <div className="relative w-64 -md:h-64 md:w-auto rounded-full z-0 mainBackground">
-                    <LeafFall className="absolute top-0 rotate-45 w-full -z-10 scale-[1.35] -translate-y-4 select-none" />
-                    <img
-                        className="h-[91.666667%] w-11/12 m-[4%] rounded-full shadow-xl select-none"
-                        draggable="false"
-                        src={profileImg}
-                        alt="Profile picture of Victor Carreño"
-                    />
-                </div>
+/** Hero of the village map: who I am, in one glance. */
+const Home = ({ headingRef }) => {
+    return (
+        <section
+            className="flex flex-col-reverse md:flex-row items-center justify-center gap-6 md:gap-10 animate-pixel-pop"
+            aria-labelledby="hero-title"
+        >
+            <div className="pixel-frame w-full md:w-auto max-w-xl px-5 py-5 sm:px-7 sm:py-6 text-center md:text-left">
+                <p className="font-pixel text-sm sm:text-base text-px-wood mb-1">
+                    <GetByLanguage lang="en">Hi, traveler! I'm</GetByLanguage>
+                    <GetByLanguage lang="es">¡Hola, viajero! Soy</GetByLanguage>
+                </p>
+                <h1
+                    id="hero-title"
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="font-pixel font-bold text-[clamp(1.9rem,6vw,3.25rem)] leading-[1.05] text-px-ink text-pixel-shadow"
+                >
+                    Victor Manuel Carreño Peña
+                </h1>
+                <p className="mt-3 font-pixel text-xl sm:text-2xl text-px-moss">
+                    <GetByLanguage lang="en">Web Developer</GetByLanguage>
+                    <GetByLanguage lang="es">Desarrollador Web</GetByLanguage>
+                    <span className="inline-block ml-1 animate-blink" aria-hidden="true">
+                        _
+                    </span>
+                </p>
+                <ul className="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
+                    {socials.map(({ name, href, Icon }) => (
+                        <li key={name}>
+                            <a
+                                className="pixel-btn text-base"
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Icon className="w-5 h-5" aria-hidden="true" />
+                                <span>{name}</span>
+                                <span className="sr-only">
+                                    <GetByLanguage lang="en">
+                                        (opens in a new tab)
+                                    </GetByLanguage>
+                                    <GetByLanguage lang="es">
+                                        (se abre en otra pestaña)
+                                    </GetByLanguage>
+                                </span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+
+            <div className="relative shrink-0 w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-72 lg:h-72">
+                <PixelLeaf className="absolute -inset-[14%] z-0" />
+                <img
+                    className="relative z-10 pointer-events-none w-[88%] h-[88%] m-[6%] object-cover rounded-full border-[length:var(--px)] border-px-ink shadow-[6px_6px_0_0_rgb(43_29_20/0.45)] select-none"
+                    draggable="false"
+                    src={profileImg}
+                    alt="Victor Carreño"
+                    width="288"
+                    height="288"
+                />
             </div>
         </section>
     );

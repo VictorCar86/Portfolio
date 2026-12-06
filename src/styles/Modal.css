@@ -1,6 +1,10 @@
 body:has(dialog[open]) {
     overflow: hidden !important;
 }
-dialog.hide {
-    -webkit-animation-name: fadeOutDown !important;
+
+.pixel-modal::backdrop {
+    background-color: rgb(31 34 64 / 0.75);
+    /* Cheap "dither" over the backdrop */
+    background-image: radial-gradient(rgb(0 0 0 / 0.35) 1px, transparent 1px);
+    background-size: 4px 4px;
 }

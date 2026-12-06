@@ -1,51 +1,35 @@
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { confetti } from "@tsparticles/confetti";
 import clsx from "clsx";
-import "../styles/Confetti.css";
+import { pixelBurstFrom } from "../utils/pixelBurst";
 
-const showConfetti = ({ Icon, className, styles }) => {
-    // Extract the SVG string from the Icon component
-    const svgString = renderToStaticMarkup(<Icon className={className} style={styles} />);
-    const svg = new Blob([svgString], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(svg);
-    confetti({
-        zIndex: 9999,
-        spread: 360,
-        ticks: 200,
-        gravity: 1,
-        decay: 0.94,
-        startVelocity: 30,
-        particleCount: 50,
-        scalar: 3,
-        origin: { x: 0.5, y: 1 },
-        shapes: ["image"],
-        shapeOptions: {
-            image: [
-                {
-                    src: url,
-                    width: 32,
-                    height: 32,
-                },
-            ],
-        },
-    });
+/** The slot's own icon as an image URL, with its computed colors inlined. */
+const iconImage = (svgEl, styles) => {
+    if (!svgEl) return null;
+    const clone = svgEl.cloneNode(true);
+    const computed = getComputedStyle(svgEl);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.removeAttribute("class");
+    clone.style.fill = styles?.fill || computed.fill;
+    if (styles?.background) clone.style.background = styles.background;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(clone.outerHTML)}`;
 };
 
-const ToolBanner = ({ icon: Icon, name = "", className = "", styles }) => {
+/** One inventory slot. */
+const ToolBanner = ({ icon: Icon, name = "", className = "", styles, hint = "" }) => {
     return (
         <button
-            className="group relative md:flex items-center max-w-sm h-min px-1 md:px-3 py-2 rounded-xl text-cream-800 cursor-pointer hover:scale-105 transition-transform select-none shadow-[0px_0px_6px_2px_#bd9a7a] bg-cream-100/80"
-            onClick={() => showConfetti({ Icon, className, styles })}
+            className="inventory-slot group"
+            onClick={(e) => {
+                const slot = e.currentTarget;
+                pixelBurstFrom(slot, iconImage(slot.querySelector("svg"), styles));
+            }}
             type="button"
+            title={hint}
         >
-            <Icon
-                className={clsx(
-                    "md:inline-block h-min w-8 lg:w-12 mx-auto md:mr-2 animate__animated group-hover:animate__rubberBand",
-                    className,
-                )}
-            />
-            <span className="mt-1 px-1 rounded-lg -sm:text-sm">{name}</span>
+            <span className="inventory-slot__icon" aria-hidden="true">
+                <Icon className={clsx("w-full h-full", className)} />
+            </span>
+            <span className="inventory-slot__name">{name}</span>
         </button>
     );
 };

@@ -1,130 +1,177 @@
-import React, { useEffect, useState } from "react";
-import { AiOutlineMenu } from "react-icons/ai";
-import { ImCross } from "react-icons/im";
-import { MdOutlineLanguage } from "react-icons/md";
-import { GetByLanguage } from "../utils/languageTools";
+import React, { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { MdOutlineLanguage, MdVolumeOff, MdVolumeUp } from "react-icons/md";
+import { useSoundStore } from "../utils/sfx";
 import useLanguageStore from "../store/languageStore";
+import { routes, allRoute } from "../routes";
+import { HUB, hrefFor } from "../hooks/useHashRoute";
+import PixelIcon from "../components/PixelIcon";
 
-const routes = [
-    {
-        to: "#home",
-        en: "Home",
-        es: "Inicio",
-    },
-    {
-        to: "#about",
-        en: "About me",
-        es: "Sobre mi",
-    },
-    {
-        to: "#experience",
-        en: "Experience",
-        es: "Experiencia",
-    },
-    {
-        to: "#projects",
-        en: "Projects",
-        es: "Proyectos",
-    },
-    {
-        to: "#skills",
-        en: "Skills",
-        es: "Habilidades",
-    },
-    {
-        to: "#contact",
-        en: "Contact",
-        es: "Contacto",
-    },
-];
+const SoundButton = ({ className = "" }) => {
+    const lang = useLanguageStore((s) => s.lang);
+    const enabled = useSoundStore((s) => s.enabled);
+    const toggle = useSoundStore((s) => s.toggle);
+    const Icon = enabled ? MdVolumeUp : MdVolumeOff;
+    return (
+        <button
+            className={clsx("pixel-btn pixel-btn--ghost text-sm", className)}
+            type="button"
+            onClick={toggle}
+            aria-pressed={enabled}
+            aria-label={lang === "en" ? "8-bit sound effects" : "Efectos de sonido 8-bit"}
+            title={lang === "en" ? "8-bit sound effects" : "Efectos de sonido 8-bit"}
+        >
+            <Icon className="w-5 h-5" aria-hidden="true" />
+        </button>
+    );
+};
 
-const Navbar = () => {
-    const [scrollPosition, setScrollPosition] = useState(0);
+const LangButton = ({ className = "" }) => {
     const lang = useLanguageStore((s) => s.lang);
     const toggleLang = useLanguageStore((s) => s.toggle);
-    const handleScroll = () => {
-        const position = window.scrollY;
-        setScrollPosition(position);
-    };
+    const next = lang === "en" ? "ES" : "EN";
+    return (
+        <button
+            className={clsx("pixel-btn pixel-btn--ghost text-sm", className)}
+            type="button"
+            onClick={toggleLang}
+            aria-label={`${next}: ${lang === "en" ? "cambiar a español" : "switch to English"}`}
+        >
+            <MdOutlineLanguage className="w-5 h-5" aria-hidden="true" />
+            <span>{next}</span>
+        </button>
+    );
+};
+
+const Navbar = ({ route }) => {
+    const lang = useLanguageStore((s) => s.lang);
+    const [open, setOpen] = useState(false);
+    const menuButtonRef = useRef(null);
+    const panelRef = useRef(null);
+
+    // Close the mobile menu whenever the view changes.
+    useEffect(() => setOpen(false), [route]);
 
     useEffect(() => {
-        window.addEventListener("scroll", handleScroll, { passive: true });
-
-        return () => {
-            window.removeEventListener("scroll", handleScroll);
+        if (!open) return;
+        document.body.style.overflow = "hidden";
+        panelRef.current?.querySelector("a")?.focus();
+        const onKey = (e) => {
+            if (e.key === "Escape") {
+                setOpen(false);
+                menuButtonRef.current?.focus();
+            }
         };
-    }, []);
-
-    const [expand, setExpand] = useState({
-        button: false,
-        navbar: "",
-        list: "",
-    });
-
-    const toggleNavbar = () => {
-        if (window.innerWidth <= 767) {
-            setExpand({
-                button: !expand.button,
-                navbar: expand.button ? "animate-navbar-close" : "animate-navbar-open",
-                list: expand.button ? "" : "!translate-y-0",
-            });
-        }
-    };
-
-    useEffect(() => {
-        if (expand.button) {
-            document.getElementsByTagName("body")[0].style.overflow = "hidden";
-        }
+        window.addEventListener("keydown", onKey);
         return () => {
-            document.getElementsByTagName("body")[0].style.overflow = "auto";
+            document.body.style.overflow = "";
+            window.removeEventListener("keydown", onKey);
         };
-        // console.log(expand);
-    }, [expand]);
+    }, [open]);
+
+    const links = [...routes, allRoute];
 
     return (
         <nav
-            className={`w-full h-14 bg-cream-700/95 fixed ${expand.navbar} ${scrollPosition <= 100 ? "-translate-y-14" : "translate-y-0"} duration-500 z-50`}
+            className="fixed inset-x-0 top-0 z-50 h-[var(--nav-h)] bg-px-night/95 text-px-paper border-b-[length:var(--px)] border-px-ink"
+            aria-label={lang === "en" ? "Main" : "Principal"}
         >
-            <ul
-                className={`h-full px-[22%] flex -md:flex-col -md:justify-center -md:items-center -md:gap-[5%] -md:-translate-y-[1000px] md:justify-around md:items-center ${expand.list} transition-transform duration-1000 text-amber-100 -md:text-2xl text-lg italic font-bold`}
-            >
-                {routes.map((route, index) => (
-                    <li
-                        className="px-2 border-b-2 hover:border-b-2 md:hover:border-amber-100 border-transparent transition-all duration-500"
-                        key={index}
-                    >
-                        <a onClick={toggleNavbar} href={route.to}>
-                            <GetByLanguage lang="en">{route.en}</GetByLanguage>
-                            <GetByLanguage lang="es">{route.es}</GetByLanguage>
-                        </a>
+            <div className="flex items-center justify-between h-full max-w-6xl mx-auto px-3 sm:px-5">
+                <a
+                    href={hrefFor(HUB)}
+                    className="flex items-center gap-2 min-h-[44px] font-pixel text-lg text-px-honey"
+                    aria-current={route === HUB ? "page" : undefined}
+                >
+                    <PixelIcon name="cabin" className="w-7 h-7" />
+                    <span>
+                        Victor<span className="text-px-paper">Car86</span>
+                    </span>
+                </a>
+
+                {/* Desktop links */}
+                <ul className="hidden lg:flex items-center gap-1 font-pixel">
+                    {links.map((r) => (
+                        <li key={r.id}>
+                            <a
+                                href={hrefFor(r.id)}
+                                aria-current={route === r.id ? "page" : undefined}
+                                className={clsx(
+                                    "block px-3 py-2 border-b-[length:var(--px)] transition-colors",
+                                    route === r.id
+                                        ? "border-px-honey text-px-honey"
+                                        : "border-transparent hover:text-px-honey",
+                                )}
+                            >
+                                {r[lang].label}
+                            </a>
+                        </li>
+                    ))}
+                    <li className="ml-2">
+                        <SoundButton className="!min-h-[36px] !py-1 !px-2" />
                     </li>
-                ))}
-                <li className="px-2 transition-all duration-500">
+                    <li>
+                        <LangButton className="!min-h-[36px] !py-1" />
+                    </li>
+                </ul>
+
+                {/* Mobile controls */}
+                <div className="flex items-center gap-2 lg:hidden">
+                    <SoundButton className="!min-h-[40px] !min-w-[44px] !py-1 !px-2" />
+                    <LangButton className="!min-h-[40px] !py-1 !px-2" />
                     <button
-                        className="flex justify-between items-center w-[82px] px-2 py-0.5 rounded-md border-2 border-amber-100 hover:bg-amber-100 hover:text-cream-700 transition-all duration-300"
+                        ref={menuButtonRef}
+                        className="pixel-btn !min-h-[40px] !min-w-[44px] !px-2"
                         type="button"
-                        aria-label="Language switcher"
-                        onClick={toggleLang}
+                        aria-expanded={open}
+                        aria-controls="mobile-menu"
+                        aria-label={lang === "en" ? "Menu" : "Menú"}
+                        onClick={() => setOpen((o) => !o)}
                     >
-                        <MdOutlineLanguage className="w-6 h-6 inline-block mr-1 mt-0.5 text-inherit" />
-                        <span className="inline-block w-[30px] mr-1 text-center">
-                            {lang === "en" ? "ES" : "EN"}
+                        <span
+                            className="font-pixel text-lg leading-none"
+                            aria-hidden="true"
+                        >
+                            {open ? "✕" : "☰"}
                         </span>
                     </button>
-                </li>
-            </ul>
-            <button
-                className="md:hidden w-9 h-9 absolute right-5 top-2.5 fill-amber-100 animate__animated active:animate__heartBeat"
-                onClick={toggleNavbar}
-                aria-label="Navigation menu"
-                type="button"
-            >
-                {expand.button ? (
-                    <ImCross className="w-[80%] h-full mx-auto fill-amber-100" />
-                ) : (
-                    <AiOutlineMenu className="w-full h-full fill-amber-100" />
-                )}
-            </button>
+                </div>
+            </div>
+
+            {open && (
+                <div
+                    id="mobile-menu"
+                    ref={panelRef}
+                    className="lg:hidden fixed inset-x-0 top-[var(--nav-h)] bottom-0 overflow-y-auto bg-px-night px-4 py-6 animate-pixel-pop"
+                >
+                    <ul className="grid gap-3 max-w-md mx-auto font-pixel">
+                        <li>
+                            <a
+                                href={hrefFor(HUB)}
+                                className="pixel-btn pixel-btn--ghost w-full !justify-start text-lg"
+                                aria-current={route === HUB ? "page" : undefined}
+                            >
+                                <PixelIcon name="map" className="w-7 h-7" />
+                                {lang === "en" ? "Village map" : "Mapa del pueblo"}
+                            </a>
+                        </li>
+                        {links.map((r) => (
+                            <li key={r.id}>
+                                <a
+                                    href={hrefFor(r.id)}
+                                    aria-current={route === r.id ? "page" : undefined}
+                                    className={clsx(
+                                        "pixel-btn w-full !justify-start text-lg",
+                                        route !== r.id && "pixel-btn--ghost",
+                                    )}
+                                >
+                                    <PixelIcon name={r.icon} className="w-7 h-7" />
+                                    {r[lang].label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </nav>
     );
 };
