@@ -84,7 +84,7 @@ const Navbar = ({ route }) => {
                 >
                     <PixelIcon name="cabin" className="w-7 h-7" />
                     <span>
-                        Victor<span className="text-px-paper">.dev</span>
+                        Victor<span className="text-px-paper">Car86</span>
                     </span>
                 </a>
 
