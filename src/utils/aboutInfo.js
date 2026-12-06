@@ -4,8 +4,8 @@ import teamworkImg from "../assets/images/teamwork.webp";
 
 export const aboutInfo = [
     {
-        es: "¡Hola! Soy Victor, un desarrollador web apasionado por la creación de aplicaciones de gran impacto e interfaces de usuario intuitivas y fáciles de usar. Me encanta trabajar en proyectos desafiantes y encontrar soluciones creativas a problemas complejos.",
-        en: "Hello! I'm Victor, Web Developer with a passion for creating high-impact applications with intuitive, easy-to-use user interfaces. I love working on challenging projects and finding creative solutions to complex problems.",
+        es: "¡Hola! Soy Victor, un desarrollador de software apasionado por la creación de aplicaciones de gran impacto e interfaces de usuario intuitivas y fáciles de usar. Me encanta trabajar en proyectos desafiantes y encontrar soluciones creativas a problemas complejos.",
+        en: "Hello! I'm Victor, a Software Developer with a passion for creating high-impact applications with intuitive, easy-to-use user interfaces. I love working on challenging projects and finding creative solutions to complex problems.",
         image: projectScreenImg,
     },
     {

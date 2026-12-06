@@ -34,8 +34,8 @@ const Home = ({ headingRef }) => {
                     Victor Manuel Carreño Peña
                 </h1>
                 <p className="mt-3 font-pixel text-xl sm:text-2xl text-px-moss">
-                    <GetByLanguage lang="en">Web Developer</GetByLanguage>
-                    <GetByLanguage lang="es">Desarrollador Web</GetByLanguage>
+                    <GetByLanguage lang="en">Software Developer</GetByLanguage>
+                    <GetByLanguage lang="es">Desarrollador de Software</GetByLanguage>
                     <span className="inline-block ml-1 animate-blink" aria-hidden="true">
                         _
                     </span>
