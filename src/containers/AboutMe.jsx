@@ -5,6 +5,7 @@ import PixelIcon from "../components/PixelIcon";
 import useLanguageStore from "../store/languageStore";
 import useTypewriter from "../hooks/useTypewriter";
 import { aboutInfo } from "../utils/aboutInfo";
+import { playSfx } from "../utils/sfx";
 import profileImg from "../assets/images/profile.webp";
 
 const text = {
@@ -52,6 +53,7 @@ const Dialog = ({ lang, onShowAll }) => {
     const isLast = page === total - 1;
 
     const next = () => {
+        playSfx("text");
         if (!done) return finish();
         setPage((p) => (isLast ? 0 : p + 1));
     };

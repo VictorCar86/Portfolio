@@ -52,38 +52,11 @@ module.exports = {
                 },
             },
             animation: {
-                fall: "fall 5s ease-in forwards",
-                "restart-fall": "restart-fall 1.5s ease-in forwards",
                 "pixel-pop": "pixel-pop 0.45s steps(4, end) both",
                 blink: "blink 1s steps(1, end) infinite",
                 "nudge-x": "nudge-x 0.8s steps(2, end) infinite",
             },
             keyframes: {
-                fall: {
-                    "0%, 5%": {
-                        transform: "translate(0%, -1rem) scale(1.35) rotate(45deg)",
-                    },
-                    "50%, 51%": {
-                        transform: "translate(-10%, 20%) scale(1.20) rotate(80deg)",
-                        opacity: 1,
-                    },
-                    "70%": { opacity: 1 },
-                    "100%": {
-                        transform: "translate(250%, 300%) rotate(-10deg)",
-                        opacity: 0,
-                        display: "none",
-                    },
-                },
-                "restart-fall": {
-                    "0%": {
-                        scale: 0.7,
-                        opacity: 0,
-                    },
-                    "100%": {
-                        scale: 1,
-                        opacity: 1,
-                    },
-                },
                 // Only transforms: content stays visible even if the animation never runs.
                 "pixel-pop": {
                     "0%": { transform: "scale(0.92) translateY(8px)" },

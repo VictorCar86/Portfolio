@@ -1,6 +1,6 @@
 import React from "react";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
-import LeafFall from "../components/LeafFall";
+import PixelLeaf from "../components/PixelLeaf";
 import profileImg from "../assets/images/profile.webp";
 import { GetByLanguage } from "../utils/languageTools";
 
@@ -66,11 +66,9 @@ const Home = ({ headingRef }) => {
             </div>
 
             <div className="relative shrink-0 w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-72 lg:h-72">
-                <div aria-hidden="true">
-                    <LeafFall className="absolute top-0 left-0 rotate-45 w-full -z-10 scale-[1.35] -translate-y-4 select-none" />
-                </div>
+                <PixelLeaf className="absolute -inset-[14%] z-0" />
                 <img
-                    className="relative w-[88%] h-[88%] m-[6%] object-cover rounded-full border-[length:var(--px)] border-px-ink shadow-[6px_6px_0_0_rgb(43_29_20/0.45)] select-none"
+                    className="relative z-10 pointer-events-none w-[88%] h-[88%] m-[6%] object-cover rounded-full border-[length:var(--px)] border-px-ink shadow-[6px_6px_0_0_rgb(43_29_20/0.45)] select-none"
                     draggable="false"
                     src={profileImg}
                     alt="Victor Carreño"

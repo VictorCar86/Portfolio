@@ -5,6 +5,7 @@ import { SectionHeadingContext } from "../components/InfoSection";
 import useHashRoute, { HUB, hrefFor, navigate } from "../hooks/useHashRoute";
 import useLanguageStore from "../store/languageStore";
 import { routes, findRoute } from "../routes";
+import { playSfx } from "../utils/sfx";
 
 const SITE = "Victor Carreño";
 
@@ -116,6 +117,7 @@ const MainPage = () => {
         const from = previousRoute.current;
         previousRoute.current = route;
         setAnnouncement(viewTitle);
+        playSfx(route === HUB ? "back" : "open");
 
         // Back on the map: return focus to the place we just left, like a game menu.
         const placeCard =

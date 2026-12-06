@@ -1,10 +1,30 @@
 import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { MdOutlineLanguage } from "react-icons/md";
+import { MdOutlineLanguage, MdVolumeOff, MdVolumeUp } from "react-icons/md";
+import { useSoundStore } from "../utils/sfx";
 import useLanguageStore from "../store/languageStore";
 import { routes, allRoute } from "../routes";
 import { HUB, hrefFor } from "../hooks/useHashRoute";
 import PixelIcon from "../components/PixelIcon";
+
+const SoundButton = ({ className = "" }) => {
+    const lang = useLanguageStore((s) => s.lang);
+    const enabled = useSoundStore((s) => s.enabled);
+    const toggle = useSoundStore((s) => s.toggle);
+    const Icon = enabled ? MdVolumeUp : MdVolumeOff;
+    return (
+        <button
+            className={clsx("pixel-btn pixel-btn--ghost text-sm", className)}
+            type="button"
+            onClick={toggle}
+            aria-pressed={enabled}
+            aria-label={lang === "en" ? "8-bit sound effects" : "Efectos de sonido 8-bit"}
+            title={lang === "en" ? "8-bit sound effects" : "Efectos de sonido 8-bit"}
+        >
+            <Icon className="w-5 h-5" aria-hidden="true" />
+        </button>
+    );
+};
 
 const LangButton = ({ className = "" }) => {
     const lang = useLanguageStore((s) => s.lang);
@@ -87,12 +107,16 @@ const Navbar = ({ route }) => {
                         </li>
                     ))}
                     <li className="ml-2">
+                        <SoundButton className="!min-h-[36px] !py-1 !px-2" />
+                    </li>
+                    <li>
                         <LangButton className="!min-h-[36px] !py-1" />
                     </li>
                 </ul>
 
                 {/* Mobile controls */}
                 <div className="flex items-center gap-2 lg:hidden">
+                    <SoundButton className="!min-h-[40px] !min-w-[44px] !py-1 !px-2" />
                     <LangButton className="!min-h-[40px] !py-1 !px-2" />
                     <button
                         ref={menuButtonRef}
