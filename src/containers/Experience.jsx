@@ -11,7 +11,7 @@ import PixelIcon from "../components/PixelIcon";
 import useModalStore from "../store/modalStore";
 import useLanguageStore from "../store/languageStore";
 import useMediaQuery from "../hooks/useMediaQuery";
-import { previousJobs } from "../utils/previousJobs";
+import experience from "virtual:experience";
 
 const text = {
     en: {
@@ -40,10 +40,11 @@ const text = {
     },
 };
 
-// Dates come as "MM-DD-YYYY" or "present". Parsed by hand: Safari rejects that format.
+// Dates come as "YYYY-MM-DD" or "present" (checked at build time).
+// Built as a local date: new Date("YYYY-MM-DD") would be UTC and can slip a day.
 const parseDate = (value) => {
-    if (!value || value.toLowerCase() === "present") return null;
-    const [mm, dd, yyyy] = value.split("-").map(Number);
+    if (!value || value === "present") return null;
+    const [yyyy, mm, dd] = value.split("-").map(Number);
     return new Date(yyyy, mm - 1, dd);
 };
 
@@ -63,8 +64,8 @@ const monthsBetween = (start, end) => {
 };
 
 // Most recent first: active quests on top.
-const quests = [...previousJobs].sort(
-    (a, b) => (parseDate(b.dates[1]) || Infinity) - (parseDate(a.dates[1]) || Infinity),
+const quests = [...experience].sort(
+    (a, b) => (parseDate(b.end) || Infinity) - (parseDate(a.end) || Infinity),
 );
 
 const StatusBadge = ({ active, t }) => (
@@ -157,7 +158,7 @@ const Quest = ({
     monthStyle,
 }) => {
     const openModal = useModalStore((s) => s.openModal);
-    const active = !parseDate(job.dates[1]);
+    const active = !parseDate(job.end);
     const Heading = `h${headingLevel}`;
     const panelId = `quest-${index}`;
     const info = job[lang];
@@ -174,11 +175,11 @@ const Quest = ({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                     <IoMdTime aria-hidden="true" />
-                    {formatDate(job.dates[0], t, monthStyle)} –{" "}
-                    {formatDate(job.dates[1], t, monthStyle)}
+                    {formatDate(job.start, t, monthStyle)} –{" "}
+                    {formatDate(job.end, t, monthStyle)}
                 </span>
                 <span className="font-pixel text-px-moss">
-                    +{t.months(monthsBetween(job.dates[0], job.dates[1]))} XP
+                    +{t.months(monthsBetween(job.start, job.end))} XP
                 </span>
             </span>
         </span>
@@ -233,7 +234,9 @@ const Quest = ({
                             <span className="sr-only">{t.newTab}</span>
                         </a>
                     </div>
-                    <Loot images={job.images} openModal={openModal} t={t} />
+                    {job.images.length > 0 && (
+                        <Loot images={job.images} openModal={openModal} t={t} />
+                    )}
                 </div>
             </article>
         </li>
