@@ -2,14 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    --color-cream-50: #faebd7;
+    --color-cream-100: #fcdeba;
+    --color-cream-200: #e7c7a5;
+    --color-cream-300: #d2b18f;
+    --color-cream-400: #bd9a7a;
+    --color-cream-500: #a98365;
+    --color-cream-600: #946c4f;
+    --color-cream-700: #7f563a;
+    --color-cream-800: #6a3f24;
+    --color-cream-900: #55280f;
+
+    /* Cozy 8-bit palette */
+    --px-ink: #2b1d14;
+    --px-bark: #5a3a22;
+    --px-wood: #8b5a2b;
+    --px-honey: #d9a441;
+    --px-cream: #f4e4c1;
+    --px-paper: #fff6e0;
+    --px-moss: #4f7a3a;
+    --px-leaf: #8cb04a;
+    --px-dusk: #3b4a6b;
+    --px-night: #1f2240;
+    --px-ember: #e0703a;
+    --px-berry: #b8434a;
+
+    /* Size of one "art pixel" for frames, borders and shadows */
+    --px: 4px;
+    --nav-h: 3.5rem;
+}
+
+@media (max-width: 639px) {
+    :root {
+        --px: 3px;
+    }
+}
+
 @layer base {
     html {
         @apply scroll-smooth;
+        scroll-padding-top: calc(var(--nav-h) + 1rem);
+        background-color: var(--px-night);
     }
     body {
-        @apply font-medium;
-        font-family: "Outfit", sans-serif;
+        @apply font-body font-medium text-px-ink;
         font-optical-sizing: auto;
+        -webkit-tap-highlight-color: transparent;
+    }
+    h1,
+    h2,
+    h3 {
+        @apply font-pixel;
+    }
+    :focus-visible {
+        outline: var(--px) solid var(--px-ember);
+        outline-offset: var(--px);
+    }
+    [tabindex="-1"]:focus {
+        outline: none;
     }
 }
 
@@ -18,8 +69,74 @@
         @apply w-full h-full;
     }
 
-    .shadowLight {
-        @apply shadow-[0px_0px_10px_4px_#faebd7] bg-cream-50/80;
+    /* Opaque paper panel with a stepped (pixel) outline and a hard drop shadow. */
+    .pixel-frame {
+        position: relative;
+        background-color: var(--px-paper);
+        margin: var(--px);
+        box-shadow:
+            0 calc(var(--px) * -1) 0 0 var(--px-ink),
+            0 var(--px) 0 0 var(--px-ink),
+            calc(var(--px) * -1) 0 0 0 var(--px-ink),
+            var(--px) 0 0 0 var(--px-ink),
+            inset 0 calc(var(--px) * -1) 0 0 var(--px-cream),
+            calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgb(43 29 20 / 0.45);
+    }
+    .pixel-frame--dark {
+        background-color: var(--px-night);
+        color: var(--px-paper);
+        box-shadow:
+            0 calc(var(--px) * -1) 0 0 var(--px-honey),
+            0 var(--px) 0 0 var(--px-honey),
+            calc(var(--px) * -1) 0 0 0 var(--px-honey),
+            var(--px) 0 0 0 var(--px-honey),
+            calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgb(0 0 0 / 0.45);
+    }
+
+    .pixel-btn {
+        @apply inline-flex items-center justify-center gap-2 font-pixel select-none;
+        min-height: 44px;
+        padding: 0.4rem 0.9rem;
+        background-color: var(--px-honey);
+        color: var(--px-ink);
+        margin: var(--px);
+        box-shadow:
+            0 calc(var(--px) * -1) 0 0 var(--px-ink),
+            0 var(--px) 0 0 var(--px-ink),
+            calc(var(--px) * -1) 0 0 0 var(--px-ink),
+            var(--px) 0 0 0 var(--px-ink),
+            inset 0 calc(var(--px) * -1) 0 0 rgb(43 29 20 / 0.25),
+            0 calc(var(--px) * 2) 0 0 var(--px-ink);
+        transition: transform 0.12s steps(2, end);
+    }
+    .pixel-btn:hover {
+        background-color: #e8b955;
+        transform: translateY(calc(var(--px) * -0.5));
+    }
+    .pixel-btn:active {
+        transform: translateY(var(--px));
+        box-shadow:
+            0 calc(var(--px) * -1) 0 0 var(--px-ink),
+            0 var(--px) 0 0 var(--px-ink),
+            calc(var(--px) * -1) 0 0 0 var(--px-ink),
+            var(--px) 0 0 0 var(--px-ink);
+    }
+    .pixel-btn--ghost {
+        background-color: transparent;
+        color: inherit;
+        box-shadow:
+            0 calc(var(--px) * -1) 0 0 currentColor,
+            0 var(--px) 0 0 currentColor,
+            calc(var(--px) * -1) 0 0 0 currentColor,
+            var(--px) 0 0 0 currentColor;
+    }
+    .pixel-btn--ghost:hover {
+        background-color: rgb(217 164 65 / 0.2);
+    }
+
+    /* Pixel images: never smooth them when scaled. */
+    .pixelated {
+        image-rendering: pixelated;
     }
 }
 
@@ -42,54 +159,43 @@
         font-size: clamp(12px, 2.2vw, 1.5rem);
     }
 
-    .mask-deg {
-        mask-image: -webkit-gradient(
-            linear,
-            left top,
-            left bottom,
-            from(rgba(0, 0, 0, 1)),
-            to(rgba(0, 0, 0, 0))
-        );
-        -webkit-mask-image: -webkit-gradient(
-            linear,
-            left top,
-            left bottom,
-            from(rgba(0, 0, 0, 1)),
-            to(rgba(0, 0, 0, 0))
-        );
-    }
-
-    .thin-text {
-        text-shadow:
-            2px 2px #fcdeba,
-            -2px -2px #fcdeba,
-            -2px 2px #fcdeba,
-            2px -2px #fcdeba,
-            2px 2px 6px #fcdeba;
-    }
-
-    .strong-shadow {
-        text-shadow:
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba,
-            0px 0px 8px #fcdeba;
+    .text-pixel-shadow {
+        text-shadow: calc(var(--px) * 0.75) calc(var(--px) * 0.75) 0 var(--px-cream);
     }
 }
 
-:root {
-    --color-cream-50: #faebd7;
-    --color-cream-100: #fcdeba;
-    --color-cream-200: #e7c7a5;
-    --color-cream-300: #d2b18f;
-    --color-cream-400: #bd9a7a;
-    --color-cream-500: #a98365;
-    --color-cream-600: #946c4f;
-    --color-cream-700: #7f563a;
-    --color-cream-800: #6a3f24;
-    --color-cream-900: #55280f;
+/* Pixel "screen wipe" when a new view is entered: a night-colored curtain that
+   opens in steps on top of the content. The content itself is never clipped or
+   hidden, and the curtain's resting state is closed-up (invisible). */
+.screen-in::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background-color: var(--px-night);
+    transform: scaleY(0);
+    transform-origin: top;
+    animation: screen-wipe 0.42s steps(6, end);
+}
+@keyframes screen-wipe {
+    from {
+        transform: scaleY(1);
+    }
+    to {
+        transform: scaleY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

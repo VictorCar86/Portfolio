@@ -1,458 +1,212 @@
-import { Renderer, Program, Mesh, Color, Triangle } from "ogl";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React from "react";
 import "../styles/Background.css";
 
-const vertexShader = `
-attribute vec2 position;
-attribute vec2 uv;
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = vec4(position, 0.0, 1.0);
-}
-`;
+/*
+ * Cozy 8-bit dusk scene drawn on a 320x180 pixel grid with crisp edges.
+ * Static SVG + a few CSS step animations: much lighter than a WebGL shader
+ * and it stops moving with prefers-reduced-motion.
+ */
+const W = 320;
+const H = 180;
 
-const fragmentShader = `
-precision mediump float;
-
-varying vec2 vUv;
-
-uniform float iTime;
-uniform vec3  iResolution;
-uniform float uScale;
-
-uniform vec2  uGridMul;
-uniform float uDigitSize;
-uniform float uScanlineIntensity;
-uniform float uGlitchAmount;
-uniform float uFlickerAmount;
-uniform float uNoiseAmp;
-uniform float uChromaticAberration;
-uniform float uDither;
-uniform float uCurvature;
-uniform vec3  uTint;
-uniform vec2  uMouse;
-uniform float uMouseStrength;
-uniform float uUseMouse;
-uniform float uPageLoadProgress;
-uniform float uUsePageLoadAnimation;
-uniform float uBrightness;
-
-float time;
-
-float hash21(vec2 p){
-  p = fract(p * 234.56);
-  p += dot(p, p + 34.56);
-  return fract(p.x * p.y);
-}
-
-float noise(vec2 p)
-{
-  return sin(p.x * 10.0) * sin(p.y * (3.0 + sin(time * 0.090909))) + 0.2;
-}
-
-mat2 rotate(float angle)
-{
-  float c = cos(angle);
-  float s = sin(angle);
-  return mat2(c, -s, s, c);
-}
-
-float fbm(vec2 p)
-{
-  p *= 1.1;
-  float f = 0.0;
-  float amp = 0.5 * uNoiseAmp;
-
-  mat2 modify0 = rotate(time * 0.02);
-  f += amp * noise(p);
-  p = modify0 * p * 2.0;
-  amp *= 0.454545;
-
-  mat2 modify1 = rotate(time * 0.02);
-  f += amp * noise(p);
-  p = modify1 * p * 2.0;
-  amp *= 0.454545;
-
-  mat2 modify2 = rotate(time * 0.08);
-  f += amp * noise(p);
-
-  return f;
-}
-
-float pattern(vec2 p, out vec2 q, out vec2 r) {
-  vec2 offset1 = vec2(1.0);
-  vec2 offset0 = vec2(0.0);
-  mat2 rot01 = rotate(0.1 * time);
-  mat2 rot1 = rotate(0.1);
-
-  q = vec2(fbm(p + offset1), fbm(rot01 * p + offset1));
-  r = vec2(fbm(rot1 * q + offset0), fbm(q + offset0));
-  return fbm(p + r);
-}
-
-float digit(vec2 p){
-    vec2 grid = uGridMul * 15.0;
-    vec2 s = floor(p * grid) / grid;
-    p = p * grid;
-    vec2 q, r;
-    float intensity = pattern(s * 0.1, q, r) * 1.3 - 0.03;
-
-    if(uUseMouse > 0.5){
-        vec2 mouseWorld = uMouse * uScale;
-        float distToMouse = distance(s, mouseWorld);
-        float mouseInfluence = exp(-distToMouse * 8.0) * uMouseStrength * 10.0;
-        intensity += mouseInfluence;
-
-        float ripple = sin(distToMouse * 20.0 - iTime * 5.0) * 0.1 * mouseInfluence;
-        intensity += ripple;
+// Stepped horizon built from a wave function, snapped to a 4px grid.
+const steppedRidge = (base, amp, freq, phase, step = 4) => {
+    let d = `M0 ${H}`;
+    for (let x = 0; x <= W; x += step) {
+        const y =
+            Math.round(
+                (base -
+                    amp * Math.sin(x * freq + phase) -
+                    (amp / 2) * Math.sin(x * freq * 2.3 + phase * 1.7)) /
+                    2,
+            ) * 2;
+        d += ` L${x} ${y} L${x + step} ${y}`;
     }
+    return `${d} L${W} ${H} Z`;
+};
 
-    if(uUsePageLoadAnimation > 0.5){
-        float cellRandom = fract(sin(dot(s, vec2(12.9898, 78.233))) * 43758.5453);
-        float cellDelay = cellRandom * 0.8;
-        float cellProgress = clamp((uPageLoadProgress - cellDelay) / 0.2, 0.0, 1.0);
-
-        float fadeAlpha = smoothstep(0.0, 1.0, cellProgress);
-        intensity *= fadeAlpha;
+// Pixel pine: stacked rectangles that get narrower towards the top.
+const Pine = ({ x, y, h = 24, color }) => {
+    const rows = [];
+    const layers = Math.floor(h / 4);
+    for (let i = 0; i < layers; i++) {
+        const w = 2 + Math.floor(((layers - i) / layers) * (h / 2.2)) * 2;
+        rows.push(
+            <rect key={i} x={x - w / 2} y={y - (i + 1) * 4} width={w} height={4} />,
+        );
     }
-
-    p = fract(p);
-    p *= uDigitSize;
-
-    float px5 = p.x * 5.0;
-    float py5 = (1.0 - p.y) * 5.0;
-    float x = fract(px5);
-    float y = fract(py5);
-
-    float i = floor(py5) - 2.0;
-    float j = floor(px5) - 2.0;
-    float n = i * i + j * j;
-    float f = n * 0.0625;
-
-    float isOn = step(0.1, intensity - f);
-    float brightness = isOn * (0.2 + y * 0.8) * (0.75 + x * 0.25);
-
-    return step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0) * brightness;
-}
-
-float onOff(float a, float b, float c)
-{
-  return step(c, sin(iTime + a * cos(iTime * b))) * uFlickerAmount;
-}
-
-float displace(vec2 look)
-{
-    float y = look.y - mod(iTime * 0.25, 1.0);
-    float window = 1.0 / (1.0 + 50.0 * y * y);
-    return sin(look.y * 20.0 + iTime) * 0.0125 * onOff(4.0, 2.0, 0.8) * (1.0 + cos(iTime * 60.0)) * window;
-}
-
-vec3 getColor(vec2 p){
-
-    float bar = step(mod(p.y + time * 20.0, 1.0), 0.2) * 0.4 + 1.0;
-    bar *= uScanlineIntensity;
-
-    float displacement = displace(p);
-    p.x += displacement;
-
-    if (uGlitchAmount != 1.0) {
-      float extra = displacement * (uGlitchAmount - 1.0);
-      p.x += extra;
-    }
-
-    float middle = digit(p);
-
-    const float off = 0.002;
-    float sum = digit(p + vec2(-off, -off)) + digit(p + vec2(0.0, -off)) + digit(p + vec2(off, -off)) +
-                digit(p + vec2(-off, 0.0)) + digit(p + vec2(0.0, 0.0)) + digit(p + vec2(off, 0.0)) +
-                digit(p + vec2(-off, off)) + digit(p + vec2(0.0, off)) + digit(p + vec2(off, off));
-
-    vec3 baseColor = vec3(0.9) * middle + sum * 0.1 * vec3(1.0) * bar;
-    return baseColor;
-}
-
-vec2 barrel(vec2 uv){
-  vec2 c = uv * 2.0 - 1.0;
-  float r2 = dot(c, c);
-  c *= 1.0 + uCurvature * r2;
-  return c * 0.5 + 0.5;
-}
-
-void main() {
-    time = iTime * 0.333333;
-    vec2 uv = vUv;
-
-    if(uCurvature != 0.0){
-      uv = barrel(uv);
-    }
-
-    vec2 p = uv * uScale;
-    vec3 col = getColor(p);
-
-    if(uChromaticAberration != 0.0){
-      vec2 ca = vec2(uChromaticAberration) / iResolution.xy;
-      col.r = getColor(p + ca).r;
-      col.b = getColor(p - ca).b;
-    }
-
-    col *= uTint;
-    col *= uBrightness;
-
-    if(uDither > 0.0){
-      float rnd = hash21(gl_FragCoord.xy);
-      col += (rnd - 0.5) * (uDither * 0.003922);
-    }
-
-    gl_FragColor = vec4(col, 1.0);
-}
-`;
-
-function hexToRgb(hex) {
-    let h = hex.replace("#", "").trim();
-    if (h.length === 3)
-        h = h
-            .split("")
-            .map((c) => c + c)
-            .join("");
-    const num = parseInt(h, 16);
-    return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
-}
-
-function FaultyTerminal({
-    scale = 1,
-    gridMul = [2, 1],
-    digitSize = 1.5,
-    timeScale = 0.3,
-    pause = false,
-    scanlineIntensity = 0.3,
-    glitchAmount = 1,
-    flickerAmount = 1,
-    noiseAmp = 0,
-    chromaticAberration = 0,
-    dither = 0,
-    curvature = 0.2,
-    tint = "#ffffff",
-    mouseReact = true,
-    mouseStrength = 0.2,
-    dpr = Math.min(window.devicePixelRatio || 1, 2),
-    pageLoadAnimation = true,
-    brightness = 1,
-    className,
-    style,
-    ...rest
-}) {
-    const containerRef = useRef(null);
-    const programRef = useRef(null);
-    const rendererRef = useRef(null);
-    const mouseRef = useRef({ x: 0.5, y: 0.5 });
-    const smoothMouseRef = useRef({ x: 0.5, y: 0.5 });
-    const frozenTimeRef = useRef(0);
-    const rafRef = useRef(0);
-    const loadAnimationStartRef = useRef(0);
-    const timeOffsetRef = useRef(Math.random() * 100);
-
-    const tintVec = useMemo(() => hexToRgb(tint), [tint]);
-
-    const ditherValue = useMemo(
-        () => (typeof dither === "boolean" ? (dither ? 1 : 0) : dither),
-        [dither],
-    );
-
-    const handleMouseMove = useCallback((e) => {
-        const ctn = containerRef.current;
-        if (!ctn) return;
-        const rect = ctn.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width;
-        const y = 1 - (e.clientY - rect.top) / rect.height;
-        mouseRef.current = { x, y };
-    }, []);
-
-    useEffect(() => {
-        const ctn = containerRef.current;
-        if (!ctn) return;
-
-        const renderer = new Renderer({ dpr });
-        rendererRef.current = renderer;
-        const gl = renderer.gl;
-        gl.clearColor(0, 0, 0, 1);
-
-        const geometry = new Triangle(gl);
-
-        const program = new Program(gl, {
-            vertex: vertexShader,
-            fragment: fragmentShader,
-            uniforms: {
-                iTime: { value: 0 },
-                iResolution: {
-                    value: new Color(
-                        gl.canvas.width,
-                        gl.canvas.height,
-                        gl.canvas.width / gl.canvas.height,
-                    ),
-                },
-                uScale: { value: scale },
-
-                uGridMul: { value: new Float32Array(gridMul) },
-                uDigitSize: { value: digitSize },
-                uScanlineIntensity: { value: scanlineIntensity },
-                uGlitchAmount: { value: glitchAmount },
-                uFlickerAmount: { value: flickerAmount },
-                uNoiseAmp: { value: noiseAmp },
-                uChromaticAberration: { value: chromaticAberration },
-                uDither: { value: ditherValue },
-                uCurvature: { value: curvature },
-                uTint: { value: new Color(tintVec[0], tintVec[1], tintVec[2]) },
-                uMouse: {
-                    value: new Float32Array([
-                        smoothMouseRef.current.x,
-                        smoothMouseRef.current.y,
-                    ]),
-                },
-                uMouseStrength: { value: mouseStrength },
-                uUseMouse: { value: mouseReact ? 1 : 0 },
-                uPageLoadProgress: { value: pageLoadAnimation ? 0 : 1 },
-                uUsePageLoadAnimation: { value: pageLoadAnimation ? 1 : 0 },
-                uBrightness: { value: brightness },
-            },
-        });
-        programRef.current = program;
-
-        const mesh = new Mesh(gl, { geometry, program });
-
-        function resize() {
-            if (!ctn || !renderer) return;
-            renderer.setSize(ctn.offsetWidth, ctn.offsetHeight);
-            program.uniforms.iResolution.value = new Color(
-                gl.canvas.width,
-                gl.canvas.height,
-                gl.canvas.width / gl.canvas.height,
-            );
-        }
-
-        const resizeObserver = new ResizeObserver(() => resize());
-        resizeObserver.observe(ctn);
-        resize();
-
-        const update = (t) => {
-            rafRef.current = requestAnimationFrame(update);
-
-            if (pageLoadAnimation && loadAnimationStartRef.current === 0) {
-                loadAnimationStartRef.current = t;
-            }
-
-            if (!pause) {
-                const elapsed = (t * 0.001 + timeOffsetRef.current) * timeScale;
-                program.uniforms.iTime.value = elapsed;
-                frozenTimeRef.current = elapsed;
-            } else {
-                program.uniforms.iTime.value = frozenTimeRef.current;
-            }
-
-            if (pageLoadAnimation && loadAnimationStartRef.current > 0) {
-                const animationDuration = 2000;
-                const animationElapsed = t - loadAnimationStartRef.current;
-                const progress = Math.min(animationElapsed / animationDuration, 1);
-                program.uniforms.uPageLoadProgress.value = progress;
-            }
-
-            if (mouseReact) {
-                const dampingFactor = 0.08;
-                const smoothMouse = smoothMouseRef.current;
-                const mouse = mouseRef.current;
-                smoothMouse.x += (mouse.x - smoothMouse.x) * dampingFactor;
-                smoothMouse.y += (mouse.y - smoothMouse.y) * dampingFactor;
-
-                const mouseUniform = program.uniforms.uMouse.value;
-                mouseUniform[0] = smoothMouse.x;
-                mouseUniform[1] = smoothMouse.y;
-            }
-
-            renderer.render({ scene: mesh });
-        };
-        rafRef.current = requestAnimationFrame(update);
-        ctn.appendChild(gl.canvas);
-
-        if (mouseReact) window.addEventListener("mousemove", handleMouseMove);
-
-        return () => {
-            cancelAnimationFrame(rafRef.current);
-            resizeObserver.disconnect();
-            if (mouseReact) window.removeEventListener("mousemove", handleMouseMove);
-            if (gl.canvas.parentElement === ctn) ctn.removeChild(gl.canvas);
-            gl.getExtension("WEBGL_lose_context")?.loseContext();
-            loadAnimationStartRef.current = 0;
-            timeOffsetRef.current = Math.random() * 100;
-        };
-    }, [
-        dpr,
-        pause,
-        timeScale,
-        scale,
-        gridMul,
-        digitSize,
-        scanlineIntensity,
-        glitchAmount,
-        flickerAmount,
-        noiseAmp,
-        chromaticAberration,
-        ditherValue,
-        curvature,
-        tintVec,
-        mouseReact,
-        mouseStrength,
-        pageLoadAnimation,
-        brightness,
-        handleMouseMove,
-    ]);
-
     return (
-        <div
-            ref={containerRef}
-            className={`faulty-terminal-container ${className || ""}`}
-            style={style}
-            {...rest}
-        />
+        <g fill={color}>
+            <rect x={x - 1} y={y - 2} width={2} height={4} />
+            {rows}
+        </g>
     );
-}
+};
+
+const stars = [
+    [18, 12],
+    [44, 30],
+    [70, 8],
+    [96, 22],
+    [132, 14],
+    [160, 34],
+    [188, 10],
+    [214, 26],
+    [242, 6],
+    [268, 20],
+    [296, 12],
+    [306, 38],
+    [8, 44],
+    [122, 42],
+];
+
+const fireflies = [
+    [60, 150, 0],
+    [110, 160, 1.2],
+    [176, 148, 2.1],
+    [228, 158, 0.6],
+    [286, 152, 1.7],
+];
+
+const farPines = [12, 34, 58, 90, 118, 150, 184, 212, 248, 270, 300];
+const nearPines = [6, 40, 78, 104, 140, 300, 316];
+
+const PixelScene = () => (
+    <svg
+        className="pixel-scene"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMax slice"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+        focusable="false"
+    >
+        {/* Sky in hard bands */}
+        <rect width={W} height={H} fill="#1f2240" />
+        <rect y={46} width={W} height={30} fill="#2a2f55" />
+        <rect y={76} width={W} height={22} fill="#3b4a6b" />
+        <rect y={98} width={W} height={12} fill="#6b4d66" />
+        <rect y={110} width={W} height={8} fill="#a85a52" />
+        <rect y={118} width={W} height={8} fill="#e0703a" />
+
+        {/* Stars */}
+        <g fill="#fff6e0">
+            {stars.map(([x, y], i) => (
+                <rect
+                    key={i}
+                    className="pixel-scene__star"
+                    style={{ animationDelay: `${(i % 5) * 0.7}s` }}
+                    x={x}
+                    y={y}
+                    width={i % 4 === 0 ? 2 : 1}
+                    height={i % 4 === 0 ? 2 : 1}
+                />
+            ))}
+        </g>
+
+        {/* Moon */}
+        <g fill="#f4e4c1">
+            <rect x={258} y={22} width={12} height={16} />
+            <rect x={256} y={24} width={16} height={12} />
+        </g>
+        <g fill="#2a2f55">
+            <rect x={264} y={22} width={8} height={12} />
+            <rect x={262} y={24} width={10} height={8} />
+        </g>
+
+        {/* Mountains & hills */}
+        <path d={steppedRidge(112, 14, 0.018, 1.2)} fill="#2d3550" />
+        <path d={steppedRidge(130, 8, 0.03, 4.1)} fill="#24412f" />
+        <g>
+            {farPines.map((x, i) => (
+                <Pine
+                    key={i}
+                    x={x}
+                    y={136 + (i % 3) * 2}
+                    h={18 + (i % 3) * 4}
+                    color="#1d3427"
+                />
+            ))}
+        </g>
+
+        {/* Cabin with a warm window */}
+        <g>
+            <rect x={222} y={134} width={36} height={20} fill="#5a3a22" />
+            <rect x={218} y={130} width={44} height={4} fill="#b8434a" />
+            <rect x={222} y={126} width={36} height={4} fill="#b8434a" />
+            <rect x={226} y={122} width={28} height={4} fill="#b8434a" />
+            <rect x={232} y={118} width={16} height={4} fill="#b8434a" />
+            <rect x={248} y={112} width={6} height={12} fill="#2b1d14" />
+            <rect
+                x={228}
+                y={140}
+                width={8}
+                height={8}
+                fill="#d9a441"
+                className="pixel-scene__window"
+            />
+            <rect x={231} y={140} width={2} height={8} fill="#5a3a22" />
+            <rect x={242} y={140} width={10} height={14} fill="#2b1d14" />
+            <rect
+                className="pixel-scene__smoke"
+                x={250}
+                y={104}
+                width={4}
+                height={4}
+                fill="#6b6f8a"
+            />
+            <rect
+                className="pixel-scene__smoke"
+                style={{ animationDelay: "1.4s" }}
+                x={248}
+                y={104}
+                width={4}
+                height={4}
+                fill="#6b6f8a"
+            />
+        </g>
+
+        {/* Ground */}
+        <path d={steppedRidge(156, 3, 0.05, 0.3)} fill="#4f7a3a" />
+        <rect y={164} width={W} height={H - 164} fill="#3d5f2d" />
+        <g fill="#8cb04a">
+            {Array.from({ length: 40 }, (_, i) => (
+                <rect
+                    key={i}
+                    x={i * 8 + (i % 3) * 2}
+                    y={156 + (i % 2) * 2}
+                    width={2}
+                    height={2}
+                />
+            ))}
+        </g>
+        <g>
+            {nearPines.map((x, i) => (
+                <Pine key={i} x={x} y={170} h={34 + (i % 2) * 8} color="#16261c" />
+            ))}
+        </g>
+
+        {/* Fireflies */}
+        <g fill="#f5d76e">
+            {fireflies.map(([x, y, delay], i) => (
+                <rect
+                    key={i}
+                    className="pixel-scene__firefly"
+                    style={{ animationDelay: `${delay}s` }}
+                    x={x}
+                    y={y}
+                    width={2}
+                    height={2}
+                />
+            ))}
+        </g>
+    </svg>
+);
 
 export default function Background({ children }) {
-    const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-    useEffect(() => {
-        const handleResize = () => {
-            setIsMobile(window.innerWidth <= 768);
-        };
-        window.addEventListener("resize", handleResize);
-        return () => {
-            window.removeEventListener("resize", handleResize);
-        };
-    }, []);
-
     return (
-        <div className="relative min-h-screen w-full">
-            <div className="fixed inset-0 -z-10">
-                <div style={{ width: "100%", height: "100vh", position: "relative" }}>
-                    <FaultyTerminal
-                        scale={isMobile ? 5 : 2.5}
-                        gridMul={isMobile ? [1, 2] : [3, 2]}
-                        digitSize={isMobile ? 1.2 : 1}
-                        timeScale={1}
-                        pause={false}
-                        scanlineIntensity={1}
-                        glitchAmount={0.1}
-                        flickerAmount={1}
-                        noiseAmp={isMobile ? 0.5 : 0.7}
-                        chromaticAberration={0}
-                        dither={0}
-                        curvature={isMobile ? 0.2 : 1}
-                        // tint="#f8bc3a"
-                        tint="#fcdeba"
-                        mouseReact={true}
-                        mouseStrength={1}
-                        pageLoadAnimation={true}
-                        brightness={0.65}
-                    />
-                </div>
+        <div className="relative min-h-[100dvh] w-full">
+            <div className="fixed inset-0 -z-10 overflow-hidden bg-px-night">
+                <PixelScene />
             </div>
             <div className="relative z-10">{children}</div>
         </div>

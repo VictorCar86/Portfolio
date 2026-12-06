@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import useMediaQuery from "../hooks/useMediaQuery";
+import useLanguageStore from "../store/languageStore";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination } from "swiper/modules";
 import { FiGithub, FiExternalLink } from "react-icons/fi";
@@ -12,19 +14,8 @@ import "swiper/css/pagination";
 import "./../styles/CustomPagination.css";
 
 const ProjectsSlider = ({ projects = [] }) => {
-    const [slidesPerView, setSlidesPerView] = useState(window.innerWidth <= 768 ? 1 : 2);
-
-    useEffect(() => {
-        const handleResize = () => {
-            if (window.innerWidth <= 768) {
-                setSlidesPerView(1);
-            } else {
-                setSlidesPerView(2);
-            }
-        };
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, []);
+    const slidesPerView = useMediaQuery("(min-width: 769px)") ? 2 : 1;
+    const lang = useLanguageStore((s) => s.lang);
 
     const openModal = useModalStore((state) => state.openModal);
     // const isModalOpen = useModalStore((state) => state.isOpen);
@@ -43,16 +34,20 @@ const ProjectsSlider = ({ projects = [] }) => {
                         {project.videoSrc && <VideoPlayer src={project.videoSrc} />}
                         {!project.videoSrc && (
                             <>
-                                <img
-                                    className="w-full rounded-xl rounded-b-none border-amber-600 border-4 aspect-[16/9.1] cursor-pointer object-cover object-top"
-                                    src={project.imageSrc || ImagePlaceholder}
-                                    alt={project.title}
-                                    onClick={
-                                        project.imageSrc
-                                            ? () => openModal(project.title)
-                                            : null
-                                    }
-                                />
+                                <button
+                                    type="button"
+                                    className="block w-full"
+                                    onClick={() => openModal(project.title)}
+                                    disabled={!project.imageSrc}
+                                    aria-haspopup="dialog"
+                                >
+                                    <img
+                                        className="w-full rounded-xl rounded-b-none border-amber-600 border-4 aspect-[16/9.1] object-cover object-top"
+                                        src={project.imageSrc || ImagePlaceholder}
+                                        alt={project.title}
+                                        loading="lazy"
+                                    />
+                                </button>
                                 <Modal id={project.title} title={project.title}>
                                     <img
                                         className="h-full w-full"
@@ -75,14 +70,15 @@ const ProjectsSlider = ({ projects = [] }) => {
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                <button
-                                    className="inline-block w-9 h-9 p-1.5 border-2 border-amber-600 rounded-full bg-amber-100"
-                                    title={`Github repository of ${project.title}`}
-                                    type="button"
+                                <span
+                                    className="inline-block w-9 h-9 p-1.5 border-2 border-amber-600 rounded-full bg-amber-100 text-px-ink"
+                                    aria-hidden="true"
                                 >
                                     <FiGithub className="svg" />
-                                </button>
-                                <span className="text-amber-100">Source Code</span>
+                                </span>
+                                <span className="text-amber-100">
+                                    {lang === "en" ? "Source code" : "Código"}
+                                </span>
                             </a>
 
                             <a
@@ -92,14 +88,15 @@ const ProjectsSlider = ({ projects = [] }) => {
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                <button
-                                    className="inline-block w-9 h-9 p-1.5 border-2 border-amber-600 rounded-full bg-amber-100"
-                                    title={`Online page of ${project.title}`}
-                                    type="button"
+                                <span
+                                    className="inline-block w-9 h-9 p-1.5 border-2 border-amber-600 rounded-full bg-amber-100 text-px-ink"
+                                    aria-hidden="true"
                                 >
                                     <FiExternalLink className="svg" />
-                                </button>
-                                <span className="text-amber-100">See Live</span>
+                                </span>
+                                <span className="text-amber-100">
+                                    {lang === "en" ? "See live" : "Ver en vivo"}
+                                </span>
                             </a>
                         </div>
                         {/* <div className='h-full p-3 rounded-b-xl bg-cream-200'>

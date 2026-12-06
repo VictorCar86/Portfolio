@@ -10,8 +10,12 @@ const Projects = () => {
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">Projects 📚</GetByLanguage>
-                    <GetByLanguage lang="es">Projectos 📚</GetByLanguage>
+                    <GetByLanguage lang="en">
+                        Projects <span aria-hidden="true">📚</span>
+                    </GetByLanguage>
+                    <GetByLanguage lang="es">
+                        Proyectos <span aria-hidden="true">📚</span>
+                    </GetByLanguage>
                 </>
             }
             customId="projects"
@@ -19,11 +23,12 @@ const Projects = () => {
             <img
                 className="absolute top-0 right-0 -translate-y-[10%] translate-x-[7%] h-min w-min select-none"
                 src={climbingPlantImg}
-                alt="Climbing plant decoration"
+                alt=""
+                aria-hidden="true"
                 draggable="false"
             />
 
-            <p className="relative max-w-xl mb-5 shadowLight">
+            <p className="relative max-w-xl mb-5">
                 <GetByLanguage lang="en">
                     I've built various projects, each designed to address specific
                     challenges. Here, I aim to reflect my skills as a developer and my

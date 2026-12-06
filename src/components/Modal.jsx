@@ -65,10 +65,11 @@ const Modal = ({ id, title, onClose, children }) => {
                     <h2 className="text-lg font-semibold italic">{title}</h2>
                     <button
                         onClick={handleClose}
+                        aria-label="Close / Cerrar"
                         className="group p-1 rounded-full text-cream-900 hover:text-white hover:bg-cream-500 focus-visible:outline-cream-700 transition-colors"
                         type="button"
                     >
-                        <IoCloseOutline className="w-5 h-5" />
+                        <IoCloseOutline className="w-5 h-5" aria-hidden="true" />
                     </button>
                 </div>
 

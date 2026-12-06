@@ -45,8 +45,12 @@ const Skills = () => {
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">Skills 💻</GetByLanguage>
-                    <GetByLanguage lang="es">Habilidades 💻</GetByLanguage>
+                    <GetByLanguage lang="en">
+                        Skills <span aria-hidden="true">💻</span>
+                    </GetByLanguage>
+                    <GetByLanguage lang="es">
+                        Habilidades <span aria-hidden="true">💻</span>
+                    </GetByLanguage>
                 </>
             }
             customId="skills"
@@ -54,19 +58,22 @@ const Skills = () => {
             <img
                 className="absolute bottom-0 left-0 h-min w-64 rounded-bl-3xl select-none"
                 src={aestheticFlowers2Img}
-                alt="Aesthetic plant"
+                alt=""
+                aria-hidden="true"
                 draggable="false"
             />
             <img
                 className="absolute -bottom-[29px] right-7 hidden md:block h-min w-64 rounded-bl-3xl -rotate-90 select-none"
                 src={aestheticFlowers2Img}
-                alt="Aesthetic plant"
+                alt=""
+                aria-hidden="true"
                 draggable="false"
             />
             <img
                 className="absolute top-0 right-0 h-min w-[14vw] max-w-[208px] min-w-[148px] rounded-bl-3xl -rotate-180 select-none"
                 src={aestheticBottomImg}
-                alt="Aesthetic plant"
+                alt=""
+                aria-hidden="true"
                 draggable="false"
             />
             <button onClick={() => confettiAtSides(["🍄", "🍄‍🟫"])} type="button">
@@ -78,7 +85,7 @@ const Skills = () => {
                 />
             </button>
 
-            <p className="relative max-w-[75%] md:max-w-xl mb-1.5 shadowLight">
+            <p className="relative max-w-[75%] md:max-w-xl mb-1.5">
                 <GetByLanguage lang="en">
                     Fundamental technologies and tools that I often use to design and
                     develop efficient and functional web applications.
@@ -91,17 +98,17 @@ const Skills = () => {
 
             <div className="relative flex flex-col justify-evenly mx-auto font-bold md:text-lg">
                 <div>
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5 shadowLight">
+                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
                         <span className="italic">Frontend</span> 💻
                     </p>
                     {ToolsList(frontendTools)}
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5 shadowLight">
+                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
                         <span className="italic">Backend</span> 🤖
                     </p>
                     {ToolsList(backendTools)}
                 </div>
                 <div className="h-full">
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5 shadowLight">
+                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
                         <span className="italic">
                             <GetByLanguage lang="en">Languages </GetByLanguage>
                             <GetByLanguage lang="es">Lenguajes </GetByLanguage>
@@ -112,15 +119,15 @@ const Skills = () => {
                     <div className="h-4/5 mt-5 font-bold">
                         <ul className="flex justify-evenly">
                             <li className="group w-min h-min -sm:w-[45%] text-center sm:grid sm:grid-flow-col sm:gap-3 lg:gap-5">
-                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse shadowLight">
+                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse">
                                     <UKFlagIcon />
                                 </div>
                                 <div className="sm:grid">
-                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] shadowLight z-20">
+                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] z-20">
                                         <GetByLanguage lang="en">English</GetByLanguage>
                                         <GetByLanguage lang="es">Inglés</GetByLanguage>
                                     </p>
-                                    <p className="w-min h-max mx-auto italic text-lg whitespace-nowrap text-amber-700 shadowLight">
+                                    <p className="w-min h-max mx-auto italic text-lg whitespace-nowrap text-amber-700">
                                         <GetByLanguage lang="en">
                                             B2 Intermediate
                                         </GetByLanguage>
@@ -131,7 +138,7 @@ const Skills = () => {
                                 </div>
                             </li>
                             <li className="group w-min h-min -sm:w-[45%] text-center sm:grid sm:grid-flow-col sm:gap-3 lg:gap-5">
-                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse shadowLight">
+                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse">
                                     <img
                                         className="h-min w-full rounded-full select-none"
                                         draggable="false"
@@ -140,11 +147,11 @@ const Skills = () => {
                                     />
                                 </div>
                                 <div className="sm:grid">
-                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] shadowLight z-20">
+                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] z-20">
                                         <GetByLanguage lang="en">Spanish</GetByLanguage>
                                         <GetByLanguage lang="es">Español</GetByLanguage>
                                     </p>
-                                    <p className="w-min h-max mx-auto italic text-lg text-amber-700 shadowLight">
+                                    <p className="w-min h-max mx-auto italic text-lg text-amber-700">
                                         <GetByLanguage lang="en">Native</GetByLanguage>
                                         <GetByLanguage lang="es">Nativo</GetByLanguage>
                                     </p>

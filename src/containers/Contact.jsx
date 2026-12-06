@@ -2,19 +2,18 @@ import React from "react";
 import InfoSection from "../components/InfoSection";
 import { FaLinkedin, FaGithub } from "react-icons/fa";
 import { GetByLanguage } from "../utils/languageTools";
-import FooterGrassGif from "../assets/images/footer-ghibli-grass.gif";
 
-const svgStyles = "w-9 h-9";
+const svgStyles = "w-7 h-7";
 const contactPages = [
     {
         name: "LinkedIn",
         href: "https://www.linkedin.com/in/victorcar86/",
-        svg: <FaLinkedin className={svgStyles} />,
+        svg: <FaLinkedin className={svgStyles} aria-hidden="true" />,
     },
     {
-        name: "Github",
+        name: "GitHub",
         href: "https://github.com/VictorCar86",
-        svg: <FaGithub className={svgStyles} />,
+        svg: <FaGithub className={svgStyles} aria-hidden="true" />,
     },
 ];
 
@@ -23,28 +22,50 @@ const Contact = () => {
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">Contact 📡</GetByLanguage>
-                    <GetByLanguage lang="es">Contacto 📡</GetByLanguage>
+                    <GetByLanguage lang="en">
+                        Contact <span aria-hidden="true">📡</span>
+                    </GetByLanguage>
+                    <GetByLanguage lang="es">
+                        Contacto <span aria-hidden="true">📡</span>
+                    </GetByLanguage>
                 </>
             }
-            maxWidth="max-w-[450px]"
-            noBackground
+            maxWidth="max-w-xl"
             customId="contact"
         >
-            <div className="absolute top-[20%] sm:top-[23%] right-5 flex justify-between items-center gap-2 sm:gap-5 max-w-[200px] sm:max-w-none mx-auto font-bold">
-                {contactPages.map((page, index) => (
-                    <a
-                        className="block w-min h-min -md:mx-auto mb-1 border-4 border-amber-900 rounded-full p-2 hover:scale-110 transition-transform ease-out shadowLight"
-                        aria-label={`Link to ${page.name}'s profile`}
-                        href={page.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        key={index}
-                    >
-                        {page.svg}
-                    </a>
+            <p className="mb-5">
+                <GetByLanguage lang="en">
+                    Have an idea, a role or just want to say hi? Leave a letter in my
+                    mailbox:
+                </GetByLanguage>
+                <GetByLanguage lang="es">
+                    ¿Tienes una idea, una vacante o solo quieres saludar? Deja una carta
+                    en mi buzón:
+                </GetByLanguage>
+            </p>
+            <ul className="flex flex-wrap gap-3">
+                {contactPages.map((page) => (
+                    <li key={page.name}>
+                        <a
+                            className="pixel-btn text-lg"
+                            href={page.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {page.svg}
+                            <span>{page.name}</span>
+                            <span className="sr-only">
+                                <GetByLanguage lang="en">
+                                    (opens in a new tab)
+                                </GetByLanguage>
+                                <GetByLanguage lang="es">
+                                    (se abre en otra pestaña)
+                                </GetByLanguage>
+                            </span>
+                        </a>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </InfoSection>
     );
 };
