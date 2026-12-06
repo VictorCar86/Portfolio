@@ -1,79 +1,65 @@
 import React, { useEffect, useRef } from "react";
-import { IoCloseOutline } from "react-icons/io5";
 import useModalStore from "../store/modalStore";
+import useLanguageStore from "../store/languageStore";
 import "../styles/Modal.css";
 
+/*
+ * Pixel window built on <dialog>: native focus trap, Esc to close and
+ * focus returned to the opener. Only one is open at a time (modalStore).
+ */
 const Modal = ({ id, title, onClose, children }) => {
     const dialogRef = useRef(null);
-    const { current: dialog } = dialogRef;
-    const { id: modalId, closeModal } = useModalStore();
+    const modalId = useModalStore((s) => s.id);
+    const closeModal = useModalStore((s) => s.closeModal);
+    const lang = useLanguageStore((s) => s.lang);
 
     useEffect(() => {
+        const dialog = dialogRef.current;
         if (!dialog) return;
-        if (id === modalId) {
-            dialog.showModal();
-        } else {
-            dialog.close();
-        }
-    }, [modalId]);
+        if (id === modalId && !dialog.open) dialog.showModal();
+        if (id !== modalId && dialog.open) dialog.close();
+    }, [id, modalId]);
 
-    const beforeClose = () => {
-        onClose && onClose();
-        closeModal();
-    };
-
-    const handleClose = () => {
-        if (dialog) {
-            dialog.classList.add("hide");
-            const cb = () => {
-                dialog.classList.remove("hide");
-                beforeClose();
-                dialog.removeEventListener("webkitAnimationEnd", cb, false);
-            };
-            dialog.addEventListener("webkitAnimationEnd", cb, false);
-        }
-    };
+    // Native close (Esc, close button, backdrop) keeps the store in sync.
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const onDialogClose = () => {
+            onClose?.();
+            if (useModalStore.getState().id === id) closeModal();
+        };
+        dialog.addEventListener("close", onDialogClose);
+        return () => dialog.removeEventListener("close", onDialogClose);
+    }, [id, onClose, closeModal]);
 
     const handleBackdropClick = (e) => {
-        if (e.target.tagName !== "DIALOG")
-            //This prevents issues with forms
-            return;
-
-        const rect = e.target.getBoundingClientRect();
-
-        const clickedInDialog =
-            rect.top <= e.clientY &&
-            e.clientY <= rect.top + rect.height &&
-            rect.left <= e.clientX &&
-            e.clientX <= rect.left + rect.width;
-
-        if (clickedInDialog === false) handleClose();
+        if (e.target === dialogRef.current) dialogRef.current.close();
     };
 
     return (
         <dialog
             ref={dialogRef}
             onClick={handleBackdropClick}
-            className="backdrop:bg-black/50 p-0 bg-transparent rounded-lg shadow-lg open:animate__fadeInDown"
-            style={{
-                animationDuration: "0.25s",
-                animationFillMode: "both",
-            }}
+            aria-labelledby={`${id}-modal-title`}
+            className="pixel-modal p-0 bg-transparent overflow-visible max-w-[min(56rem,calc(100vw-2rem))] w-full"
         >
-            <div className="min-w-[300px] max-w-lg md:max-w-3xl bg-white rounded-lg">
-                <div className="flex items-center justify-between p-4 border-b">
-                    <h2 className="text-lg font-semibold italic">{title}</h2>
+            <div className="pixel-frame animate-pixel-pop">
+                <div className="flex items-center justify-between gap-3 px-4 py-2 bg-px-bark text-px-paper">
+                    <h2 id={`${id}-modal-title`} className="font-pixel text-lg truncate">
+                        {title}
+                    </h2>
                     <button
-                        onClick={handleClose}
-                        aria-label="Close / Cerrar"
-                        className="group p-1 rounded-full text-cream-900 hover:text-white hover:bg-cream-500 focus-visible:outline-cream-700 transition-colors"
                         type="button"
+                        onClick={() => dialogRef.current?.close()}
+                        className="pixel-btn !min-h-[36px] !px-2 text-sm"
+                        aria-label={lang === "en" ? "Close" : "Cerrar"}
                     >
-                        <IoCloseOutline className="w-5 h-5" aria-hidden="true" />
+                        <span aria-hidden="true">✕</span>
                     </button>
                 </div>
-
-                <div className="p-4">{children}</div>
+                <div className="p-3 sm:p-4 max-h-[calc(100dvh-8rem)] overflow-auto">
+                    {children}
+                </div>
             </div>
         </dialog>
     );

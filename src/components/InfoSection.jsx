@@ -8,6 +8,9 @@ import clsx from "clsx";
  */
 export const SectionHeadingContext = createContext({ level: 2, ref: null });
 
+/** True inside the "read all" page: sections should show everything, no interaction needed. */
+export const useIsFullView = () => useContext(SectionHeadingContext).level !== 1;
+
 const InfoSection = ({
     title = "",
     maxWidth = "max-w-5xl",

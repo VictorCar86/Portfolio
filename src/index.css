@@ -121,6 +121,11 @@
             calc(var(--px) * -1) 0 0 0 var(--px-ink),
             var(--px) 0 0 0 var(--px-ink);
     }
+    .pixel-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+    }
     .pixel-btn--ghost {
         background-color: transparent;
         color: inherit;
@@ -132,6 +137,99 @@
     }
     .pixel-btn--ghost:hover {
         background-color: rgb(217 164 65 / 0.2);
+    }
+
+    /* Project cartridges: lift a little on hover/focus, in steps. */
+    .cartridge {
+        transition: transform 0.12s steps(2, end);
+    }
+    .cartridge:hover,
+    .cartridge:focus-within {
+        transform: translateY(calc(var(--px) * -1));
+    }
+    .cartridge__grooves {
+        width: 3rem;
+        height: 0.6rem;
+        background: repeating-linear-gradient(
+            90deg,
+            var(--px-ink) 0 3px,
+            transparent 3px 6px
+        );
+    }
+
+    /* Inventory slot: a sunken square with the item icon and its name. */
+    .inventory-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        width: 100%;
+        aspect-ratio: 1;
+        min-height: 5.5rem;
+        padding: 0.5rem 0.25rem;
+        background-color: var(--px-cream);
+        color: var(--px-ink);
+        box-shadow:
+            inset var(--px) var(--px) 0 0 rgb(43 29 20 / 0.25),
+            inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--px-paper),
+            0 0 0 var(--px) var(--px-ink);
+        transition: transform 0.12s steps(2, end);
+    }
+    .inventory-slot:hover,
+    .inventory-slot:focus-visible {
+        background-color: var(--px-paper);
+        transform: translateY(calc(var(--px) * -0.5));
+        box-shadow:
+            inset 0 0 0 var(--px) var(--px-honey),
+            0 0 0 var(--px) var(--px-ink);
+    }
+    .inventory-slot__icon {
+        display: block;
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+    .inventory-slot__name {
+        font-family: "Pixelify Sans", monospace;
+        font-size: 0.8rem;
+        line-height: 1.1;
+        text-align: center;
+        word-break: break-word;
+    }
+
+    /* Contact: lined paper and a letter popping out of the mailbox. */
+    .letter-paper {
+        background-color: var(--px-paper);
+        background-image: repeating-linear-gradient(
+            to bottom,
+            transparent 0 calc(2rem - 2px),
+            rgb(139 90 43 / 0.18) calc(2rem - 2px) 2rem
+        );
+        background-position: 0 1.25rem;
+    }
+    .mailbox {
+        position: relative;
+    }
+    .mailbox__letter {
+        position: absolute;
+        left: 30%;
+        top: 18%;
+        animation: letter-pop 2.4s steps(4, end) infinite;
+    }
+    @keyframes letter-pop {
+        0%,
+        40% {
+            transform: translateY(0);
+            opacity: 0;
+        }
+        55% {
+            opacity: 1;
+        }
+        75%,
+        100% {
+            transform: translateY(-1.5rem);
+            opacity: 1;
+        }
     }
 
     /* Pixel images: never smooth them when scaled. */

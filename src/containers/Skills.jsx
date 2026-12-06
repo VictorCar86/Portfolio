@@ -1,166 +1,260 @@
-import React, { Fragment as RF } from "react";
-import InfoSection from "../components/InfoSection";
+import React, { useContext, useRef, useState } from "react";
+import clsx from "clsx";
+import InfoSection, {
+    SectionHeadingContext,
+    useIsFullView,
+} from "../components/InfoSection";
 import ToolBanner from "../components/ToolBanner";
-import mushroomImg from "../assets/images/mushroom.webp";
+import PixelIcon from "../components/PixelIcon";
 import UKFlagIcon from "../components/Icons/UKFlagIcon";
 import SpainIcon from "../assets/images/spain.webp";
-import { GetByLanguage } from "../utils/languageTools";
+import useLanguageStore from "../store/languageStore";
 import { tools } from "../utils/toolsList";
-import { separateItems } from "../utils/separateItems";
 import confettiAtSides from "../utils/confettiAtSides";
-import aestheticFlowers2Img from "../assets/images/aesthetic_flowers2.webp";
-import aestheticBottomImg from "../assets/images/aesthetic_bottom.webp";
-import clsx from "clsx";
-// import Card3D from "../components/Card3D";
 
-const frontendTools = separateItems(tools.frontend, 4);
-const backendTools = separateItems(tools.backend, 4);
+const text = {
+    en: {
+        title: "Skills",
+        intro: "My inventory: the tools I use most to design and build efficient, functional web apps.",
+        tabs: "Inventory categories",
+        languages: "Languages",
+        slotHint: "Click for a surprise",
+        mushroom: "Surprise mushroom",
+        items: (n) => `${n} items`,
+        langs: [
+            {
+                name: "English",
+                level: "B2",
+                label: "Intermediate",
+                filled: 4,
+                Flag: "uk",
+            },
+            { name: "Spanish", level: null, label: "Native", filled: 6, Flag: "es" },
+        ],
+        cefr: (name, level, label) =>
+            level
+                ? `${name}: ${label} (${level} on the A1–C2 scale)`
+                : `${name}: ${label}`,
+    },
+    es: {
+        title: "Habilidades",
+        intro: "Mi inventario: las herramientas que más uso para diseñar y construir aplicaciones web eficientes y funcionales.",
+        tabs: "Categorías del inventario",
+        languages: "Idiomas",
+        slotHint: "Pulsa para una sorpresa",
+        mushroom: "Seta sorpresa",
+        items: (n) => `${n} objetos`,
+        langs: [
+            {
+                name: "Inglés",
+                level: "B2",
+                label: "Intermedio",
+                filled: 4,
+                Flag: "uk",
+            },
+            { name: "Español", level: null, label: "Nativo", filled: 6, Flag: "es" },
+        ],
+        cefr: (name, level, label) =>
+            level
+                ? `${name}: ${label} (${level} en la escala A1–C2)`
+                : `${name}: ${label}`,
+    },
+};
 
-const ToolsList = (tools) => (
-    <ul className="flex flex-col gap-y-3 sm:gap-y-6 lg:gap-x-2 justify-items-center items-center max-w-full mx-auto">
-        {tools.map((items, i) => (
+const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+const Inventory = ({ items, hint }) => (
+    <ul className="grid gap-2 sm:gap-3 grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]">
+        {items.map((tool) => (
+            <li key={tool.name}>
+                <ToolBanner
+                    className={tool.className}
+                    icon={tool.icon}
+                    name={tool.name}
+                    styles={tool.styles}
+                    hint={hint}
+                />
+            </li>
+        ))}
+    </ul>
+);
+
+const Languages = ({ t }) => (
+    <ul className="grid gap-4 sm:grid-cols-2">
+        {t.langs.map((l) => (
             <li
-                className={clsx("flex justify-center gap-[5%] sm:gap-[6%] w-full", {
-                    "sm:w-3/4": i === tools.length - 1,
-                })}
-                key={i}
+                key={l.name}
+                className="flex items-center gap-4 p-3 bg-px-cream border-[length:var(--px)] border-px-ink"
             >
-                {items.map((tool, j) => (
-                    <RF key={j}>
-                        <ToolBanner
-                            className={tool.className}
-                            icon={tool.icon}
-                            name={tool.name}
-                            styles={tool.styles}
+                <span
+                    className="w-14 h-14 shrink-0 overflow-hidden border-[length:var(--px)] border-px-ink bg-px-paper"
+                    aria-hidden="true"
+                >
+                    {l.Flag === "uk" ? (
+                        <UKFlagIcon />
+                    ) : (
+                        <img
+                            className="w-full h-full object-cover"
+                            src={SpainIcon}
+                            alt=""
                         />
-                    </RF>
-                ))}
+                    )}
+                </span>
+                <div className="min-w-0">
+                    <p className="font-pixel text-xl">{l.name}</p>
+                    <p className="sr-only">{t.cefr(l.name, l.level, l.label)}</p>
+                    <div className="flex items-center gap-2" aria-hidden="true">
+                        <span className="flex gap-1">
+                            {CEFR.map((c, i) => (
+                                <PixelIcon
+                                    key={c}
+                                    name={i < l.filled ? "heart" : "heartEmpty"}
+                                    className="w-5 h-5"
+                                />
+                            ))}
+                        </span>
+                    </div>
+                    <p className="text-sm text-px-bark" aria-hidden="true">
+                        {l.level ? `${l.level} · ${l.label}` : l.label}
+                    </p>
+                </div>
             </li>
         ))}
     </ul>
 );
 
 const Skills = () => {
+    const lang = useLanguageStore((s) => s.lang);
+    const t = text[lang];
+    const fullView = useIsFullView();
+    const { level } = useContext(SectionHeadingContext);
+    const SubHeading = `h${(level || 1) + 1}`;
+    const [active, setActive] = useState(0);
+    const tabRefs = useRef([]);
+
+    const categories = [
+        {
+            id: "frontend",
+            label: "Frontend",
+            icon: "chest",
+            content: <Inventory items={tools.frontend} hint={t.slotHint} />,
+            count: tools.frontend.length,
+        },
+        {
+            id: "backend",
+            label: "Backend",
+            icon: "chest",
+            content: <Inventory items={tools.backend} hint={t.slotHint} />,
+            count: tools.backend.length,
+        },
+        {
+            id: "languages",
+            label: t.languages,
+            icon: "scroll",
+            content: <Languages t={t} />,
+            count: t.langs.length,
+        },
+    ];
+
+    // Tabs pattern: arrows move between tabs, Home/End jump to the ends.
+    const onTabKey = (e) => {
+        const keys = { ArrowRight: 1, ArrowLeft: -1 };
+        let next = null;
+        if (e.key in keys)
+            next = (active + keys[e.key] + categories.length) % categories.length;
+        if (e.key === "Home") next = 0;
+        if (e.key === "End") next = categories.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        setActive(next);
+        tabRefs.current[next]?.focus();
+    };
+
     return (
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">
-                        Skills <span aria-hidden="true">💻</span>
-                    </GetByLanguage>
-                    <GetByLanguage lang="es">
-                        Habilidades <span aria-hidden="true">💻</span>
-                    </GetByLanguage>
+                    {t.title}{" "}
+                    <PixelIcon name="chest" className="inline-block w-7 h-7 -mt-1" />
                 </>
             }
             customId="skills"
         >
-            <img
-                className="absolute bottom-0 left-0 h-min w-64 rounded-bl-3xl select-none"
-                src={aestheticFlowers2Img}
-                alt=""
-                aria-hidden="true"
-                draggable="false"
-            />
-            <img
-                className="absolute -bottom-[29px] right-7 hidden md:block h-min w-64 rounded-bl-3xl -rotate-90 select-none"
-                src={aestheticFlowers2Img}
-                alt=""
-                aria-hidden="true"
-                draggable="false"
-            />
-            <img
-                className="absolute top-0 right-0 h-min w-[14vw] max-w-[208px] min-w-[148px] rounded-bl-3xl -rotate-180 select-none"
-                src={aestheticBottomImg}
-                alt=""
-                aria-hidden="true"
-                draggable="false"
-            />
-            <button onClick={() => confettiAtSides(["🍄", "🍄‍🟫"])} type="button">
-                <img
-                    className="absolute top-5 -right-[0.45rem] w-[14vw] max-w-[140px] min-w-[110px] h-min select-none hover:scale-105 transition-transform"
-                    draggable="false"
-                    src={mushroomImg}
-                    alt="Cartoon brown mushroom image"
-                />
+            <button
+                type="button"
+                className="absolute top-2 right-3 p-1 transition-transform duration-150 ease-[steps(2,end)] hover:-translate-y-1 hover:rotate-6"
+                onClick={() => confettiAtSides(["🍄", "🍄‍🟫"])}
+                aria-label={t.mushroom}
+            >
+                <PixelIcon name="mushroom" className="w-10 h-10 sm:w-12 sm:h-12" />
             </button>
 
-            <p className="relative max-w-[75%] md:max-w-xl mb-1.5">
-                <GetByLanguage lang="en">
-                    Fundamental technologies and tools that I often use to design and
-                    develop efficient and functional web applications.
-                </GetByLanguage>
-                <GetByLanguage lang="es">
-                    Tecnologías y herramientas fundamentales que más suelo utilizar para
-                    diseñar y desarrollar aplicaciones web eficientes y funcionales.
-                </GetByLanguage>
-            </p>
+            <p className="relative max-w-xl mb-5 pr-12">{t.intro}</p>
 
-            <div className="relative flex flex-col justify-evenly mx-auto font-bold md:text-lg">
-                <div>
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
-                        <span className="italic">Frontend</span> 💻
-                    </p>
-                    {ToolsList(frontendTools)}
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
-                        <span className="italic">Backend</span> 🤖
-                    </p>
-                    {ToolsList(backendTools)}
+            {fullView ? (
+                <div className="grid gap-6">
+                    {categories.map((c) => (
+                        <div key={c.id}>
+                            <SubHeading className="font-pixel text-xl mb-3">
+                                {c.label}
+                            </SubHeading>
+                            {c.content}
+                        </div>
+                    ))}
                 </div>
-                <div className="h-full">
-                    <p className="w-max mx-auto text-2xl text-center font-bold my-5">
-                        <span className="italic">
-                            <GetByLanguage lang="en">Languages </GetByLanguage>
-                            <GetByLanguage lang="es">Lenguajes </GetByLanguage>
-                        </span>
-                        🌎
-                    </p>
-
-                    <div className="h-4/5 mt-5 font-bold">
-                        <ul className="flex justify-evenly">
-                            <li className="group w-min h-min -sm:w-[45%] text-center sm:grid sm:grid-flow-col sm:gap-3 lg:gap-5">
-                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse">
-                                    <UKFlagIcon />
-                                </div>
-                                <div className="sm:grid">
-                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] z-20">
-                                        <GetByLanguage lang="en">English</GetByLanguage>
-                                        <GetByLanguage lang="es">Inglés</GetByLanguage>
-                                    </p>
-                                    <p className="w-min h-max mx-auto italic text-lg whitespace-nowrap text-amber-700">
-                                        <GetByLanguage lang="en">
-                                            B2 Intermediate
-                                        </GetByLanguage>
-                                        <GetByLanguage lang="es">
-                                            B2 Intermedio
-                                        </GetByLanguage>
-                                    </p>
-                                </div>
-                            </li>
-                            <li className="group w-min h-min -sm:w-[45%] text-center sm:grid sm:grid-flow-col sm:gap-3 lg:gap-5">
-                                <div className="w-12 lg:w-20 mx-auto rounded-full animate__animated group-hover:animate__pulse">
-                                    <img
-                                        className="h-min w-full rounded-full select-none"
-                                        draggable="false"
-                                        src={SpainIcon}
-                                        alt="Spain flag"
-                                    />
-                                </div>
-                                <div className="sm:grid">
-                                    <p className="w-min h-max mx-auto sm:self-end -sm:my-2 text-[22px] z-20">
-                                        <GetByLanguage lang="en">Spanish</GetByLanguage>
-                                        <GetByLanguage lang="es">Español</GetByLanguage>
-                                    </p>
-                                    <p className="w-min h-max mx-auto italic text-lg text-amber-700">
-                                        <GetByLanguage lang="en">Native</GetByLanguage>
-                                        <GetByLanguage lang="es">Nativo</GetByLanguage>
-                                    </p>
-                                </div>
-                            </li>
-                        </ul>
+            ) : (
+                <>
+                    <div
+                        role="tablist"
+                        aria-label={t.tabs}
+                        className="flex flex-wrap gap-x-1 gap-y-2 mb-[calc(var(--px)*-1)] relative z-10"
+                        onKeyDown={onTabKey}
+                    >
+                        {categories.map((c, i) => (
+                            <button
+                                key={c.id}
+                                ref={(el) => (tabRefs.current[i] = el)}
+                                id={`tab-${c.id}`}
+                                role="tab"
+                                type="button"
+                                aria-selected={active === i}
+                                aria-controls={`panel-${c.id}`}
+                                tabIndex={active === i ? 0 : -1}
+                                onClick={() => setActive(i)}
+                                className={clsx(
+                                    "inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 font-pixel text-base sm:text-lg border-[length:var(--px)] border-px-ink",
+                                    active === i
+                                        ? "bg-px-night text-px-honey border-b-px-night"
+                                        : "bg-px-cream text-px-bark hover:bg-px-paper",
+                                )}
+                            >
+                                <PixelIcon name={c.icon} className="w-5 h-5" />
+                                {c.label}
+                                <span className="text-xs opacity-80" aria-hidden="true">
+                                    ×{c.count}
+                                </span>
+                            </button>
+                        ))}
                     </div>
-                </div>
-            </div>
+                    {categories.map((c, i) => (
+                        <div
+                            key={c.id}
+                            id={`panel-${c.id}`}
+                            role="tabpanel"
+                            aria-labelledby={`tab-${c.id}`}
+                            hidden={active !== i}
+                            tabIndex={0}
+                            className={clsx(
+                                "p-3 sm:p-4 bg-px-night border-[length:var(--px)] border-px-ink",
+                                active !== i && "!hidden",
+                            )}
+                        >
+                            <p className="sr-only">{t.items(c.count)}</p>
+                            {c.content}
+                        </div>
+                    ))}
+                </>
+            )}
         </InfoSection>
     );
 };

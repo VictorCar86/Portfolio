@@ -1,159 +1,292 @@
-import React from "react";
-import InfoSection from "../components/InfoSection";
-import WorkIcon from "../components/Icons/WorkIcon";
-import Modal from "../components/Modal";
-import useModalStore from "../store/modalStore";
-import { IoMdTime } from "react-icons/io";
-import { FaRegBuilding } from "react-icons/fa";
-import { previousJobs } from "../utils/previousJobs";
-import { GetByLanguage } from "../utils/languageTools";
+import React, { useContext, useState } from "react";
 import clsx from "clsx";
+import { FaRegBuilding } from "react-icons/fa";
+import { IoMdTime } from "react-icons/io";
+import InfoSection, {
+    SectionHeadingContext,
+    useIsFullView,
+} from "../components/InfoSection";
+import Modal from "../components/Modal";
+import PixelIcon from "../components/PixelIcon";
+import useModalStore from "../store/modalStore";
+import useLanguageStore from "../store/languageStore";
 import useMediaQuery from "../hooks/useMediaQuery";
+import { previousJobs } from "../utils/previousJobs";
 
-const getMonthName = (dateStr = "", lang = "en", wordLength = "long") => {
-    if (!dateStr) return "";
-    if (dateStr.toLowerCase() === "present") {
-        return lang === "en" ? "Present" : "Presente";
-    }
-    const date = new Date(dateStr);
-    const monthDayName =
-        lang === "en"
-            ? date.toLocaleString("en-US", { month: wordLength })
-            : date.toLocaleString("es-ES", { month: wordLength });
-    return `${monthDayName} ${date.getFullYear()}`;
+const text = {
+    en: {
+        title: "Experience",
+        intro: "My quest log: the missions I have taken on so far.",
+        active: "Active quest",
+        done: "Completed",
+        present: "Present",
+        loot: "Loot",
+        details: "Show quest details",
+        months: (n) => (n === 1 ? "1 month" : `${n} months`),
+        locale: "en-US",
+        newTab: "(opens in a new tab)",
+    },
+    es: {
+        title: "Experiencia",
+        intro: "Mi diario de misiones: los encargos que he completado hasta ahora.",
+        active: "Misión activa",
+        done: "Completada",
+        present: "Presente",
+        loot: "Botín",
+        details: "Ver detalles de la misión",
+        months: (n) => (n === 1 ? "1 mes" : `${n} meses`),
+        locale: "es-ES",
+        newTab: "(se abre en otra pestaña)",
+    },
+};
+
+// Dates come as "MM-DD-YYYY" or "present". Parsed by hand: Safari rejects that format.
+const parseDate = (value) => {
+    if (!value || value.toLowerCase() === "present") return null;
+    const [mm, dd, yyyy] = value.split("-").map(Number);
+    return new Date(yyyy, mm - 1, dd);
+};
+
+const formatDate = (value, t, monthStyle) => {
+    const date = parseDate(value);
+    if (!date) return t.present;
+    return date.toLocaleString(t.locale, { month: monthStyle, year: "numeric" });
+};
+
+const monthsBetween = (start, end) => {
+    const a = parseDate(start);
+    const b = parseDate(end) || new Date();
+    return Math.max(
+        1,
+        (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(),
+    );
+};
+
+// Most recent first: active quests on top.
+const quests = [...previousJobs].sort(
+    (a, b) => (parseDate(b.dates[1]) || Infinity) - (parseDate(a.dates[1]) || Infinity),
+);
+
+const StatusBadge = ({ active, t }) => (
+    <span
+        className={clsx(
+            "self-start inline-flex items-center gap-1.5 px-2 py-0.5 font-pixel text-xs sm:text-sm uppercase tracking-wide",
+            active ? "bg-px-honey text-px-ink" : "bg-px-moss text-px-paper",
+        )}
+    >
+        <span className={clsx(active && "animate-blink")} aria-hidden="true">
+            {active ? "●" : "✓"}
+        </span>
+        {active ? t.active : t.done}
+    </span>
+);
+
+const Loot = ({ images, openModal, t }) => (
+    <div>
+        <p className="font-pixel text-px-wood mb-2">{t.loot}</p>
+        <ul
+            className="grid grid-cols-2 gap-2 sm:gap-3"
+            style={{ gridAutoRows: "minmax(0, 120px)" }}
+        >
+            {images.map((image) => (
+                <li
+                    key={image.title}
+                    className={clsx(
+                        "relative overflow-hidden bg-px-cream border-[length:var(--px)] border-px-ink",
+                        image.expanded && "col-span-2",
+                    )}
+                >
+                    {image.choosable ? (
+                        <>
+                            <button
+                                type="button"
+                                className="group block w-full h-full"
+                                onClick={() => openModal(image.title)}
+                                aria-haspopup="dialog"
+                            >
+                                <img
+                                    className={clsx(
+                                        "w-full h-full object-cover transition-transform duration-150 ease-[steps(2,end)] group-hover:scale-105",
+                                        image.expanded && "object-top",
+                                    )}
+                                    src={image.src}
+                                    alt={image.title}
+                                    draggable="false"
+                                    loading="lazy"
+                                />
+                                <span
+                                    className="absolute bottom-1 right-1 px-1.5 bg-px-ink text-px-honey font-pixel text-xs"
+                                    aria-hidden="true"
+                                >
+                                    +
+                                </span>
+                            </button>
+                            <Modal id={image.title} title={image.title}>
+                                <img
+                                    className="w-full"
+                                    src={image.src}
+                                    alt={image.title}
+                                    draggable="false"
+                                />
+                            </Modal>
+                        </>
+                    ) : (
+                        <img
+                            className="w-full h-full object-cover"
+                            src={image.src}
+                            alt={image.title}
+                            draggable="false"
+                            loading="lazy"
+                        />
+                    )}
+                </li>
+            ))}
+        </ul>
+    </div>
+);
+
+const Quest = ({
+    job,
+    index,
+    open,
+    onToggle,
+    collapsible,
+    headingLevel,
+    t,
+    lang,
+    monthStyle,
+}) => {
+    const openModal = useModalStore((s) => s.openModal);
+    const active = !parseDate(job.dates[1]);
+    const Heading = `h${headingLevel}`;
+    const panelId = `quest-${index}`;
+    const info = job[lang];
+
+    const summary = (
+        <span className="flex flex-col gap-1.5 text-left">
+            <StatusBadge active={active} t={t} />
+            <span className="font-pixel text-xl sm:text-2xl leading-tight text-px-ink">
+                {info.title}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base text-px-bark">
+                <span className="inline-flex items-center gap-1.5">
+                    <FaRegBuilding aria-hidden="true" /> {job.company}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                    <IoMdTime aria-hidden="true" />
+                    {formatDate(job.dates[0], t, monthStyle)} –{" "}
+                    {formatDate(job.dates[1], t, monthStyle)}
+                </span>
+                <span className="font-pixel text-px-moss">
+                    +{t.months(monthsBetween(job.dates[0], job.dates[1]))} XP
+                </span>
+            </span>
+        </span>
+    );
+
+    return (
+        <li>
+            <article className="pixel-frame">
+                <Heading className="font-body text-base font-medium">
+                    {collapsible ? (
+                        <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-controls={panelId}
+                            onClick={onToggle}
+                            className="flex w-full items-start justify-between gap-3 p-4 sm:p-5 hover:bg-px-cream"
+                        >
+                            {summary}
+                            <span
+                                className={clsx(
+                                    "mt-1 font-pixel text-px-wood transition-transform duration-150 ease-[steps(2,end)]",
+                                    open && "rotate-90",
+                                )}
+                                aria-hidden="true"
+                            >
+                                ▶
+                            </span>
+                        </button>
+                    ) : (
+                        <div className="p-4 sm:p-5">{summary}</div>
+                    )}
+                </Heading>
+
+                <div
+                    id={panelId}
+                    hidden={!open}
+                    className={clsx(
+                        "px-4 pb-5 sm:px-5 gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start",
+                        open ? "grid" : "hidden",
+                    )}
+                >
+                    <div>
+                        <p className="leading-relaxed mb-3">{info.description}</p>
+                        <a
+                            className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 decoration-2 decoration-px-honey hover:text-px-wood min-h-[44px]"
+                            href={job.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <FaRegBuilding aria-hidden="true" />
+                            {job.company}
+                            <span className="sr-only">{t.newTab}</span>
+                        </a>
+                    </div>
+                    <Loot images={job.images} openModal={openModal} t={t} />
+                </div>
+            </article>
+        </li>
+    );
 };
 
 const Experience = () => {
-    const openModal = useModalStore((state) => state.openModal);
-    const month = useMediaQuery("(min-width: 768px)") ? "long" : "short";
+    const lang = useLanguageStore((s) => s.lang);
+    const t = text[lang];
+    const fullView = useIsFullView();
+    const { level } = useContext(SectionHeadingContext);
+    const monthStyle = useMediaQuery("(min-width: 768px)") ? "long" : "short";
+    // The active quest starts open; any number can be open at once.
+    const [openSet, setOpenSet] = useState(() => new Set([0]));
+
+    const toggle = (i) =>
+        setOpenSet((prev) => {
+            const next = new Set(prev);
+            next.has(i) ? next.delete(i) : next.add(i);
+            return next;
+        });
 
     return (
         <InfoSection
             title={
                 <>
-                    <GetByLanguage lang="en">
-                        Experience <span aria-hidden="true">💼</span>
-                    </GetByLanguage>
-                    <GetByLanguage lang="es">
-                        Experiencia <span aria-hidden="true">💼</span>
-                    </GetByLanguage>
+                    {t.title}{" "}
+                    <PixelIcon name="hammer" className="inline-block w-7 h-7 -mt-1" />
                 </>
             }
             customId="experience"
         >
-            <ul className="pl-7 md:pl-[46px]">
-                {previousJobs.map((job, index) => (
-                    <li className="relative" key={index}>
-                        <aside className="absolute top-0.5 -left-9 md:-left-11 flex flex-col items-center h-full">
-                            <i className="inline-block rounded-full border-[3px] border-amber-900 shadow-[0px_0px_4px_0px] shadow-amber-900">
-                                <WorkIcon className="w-6 h-max p-[3px] fill-amber-900" />
-                            </i>
-                            <div className="h-full w-[3px] mainBackground"></div>
-                        </aside>
-                        <article
-                            className={clsx("md:grid grid-cols-2 items-center gap-5", {
-                                "pb-3.5": index !== previousJobs.length - 1,
-                            })}
-                        >
-                            <div className="h-max mb-4 md:m-0">
-                                <p className="w-max text-2xl font-bold mb-2 pr-1">
-                                    <GetByLanguage lang="en">
-                                        {job.en.title}
-                                    </GetByLanguage>
-                                    <GetByLanguage lang="es">
-                                        {job.es.title}
-                                    </GetByLanguage>
-                                </p>
-                                <p className="mb-1.5">
-                                    <GetByLanguage lang="en">
-                                        {job.en.description}
-                                    </GetByLanguage>
-                                    <GetByLanguage lang="es">
-                                        {job.es.description}
-                                    </GetByLanguage>
-                                </p>
-                                <p className="flex items-center gap-1.5 w-max pr-2 mb-1.5 italic">
-                                    <FaRegBuilding />
-                                    <span>
-                                        <a
-                                            className="text-lg font-bold border-b-2 border-amber-900"
-                                            href={job.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {job.company}
-                                        </a>
-                                    </span>
-                                </p>
-                                <p className="flex items-center gap-1.5 w-max mb-1.5 pr-2 capitalize">
-                                    <IoMdTime className="scale-105" />
-                                    <span>
-                                        <GetByLanguage lang="en">
-                                            {getMonthName(job.dates[0], "en", month)} -{" "}
-                                            {getMonthName(job.dates[1], "en", month)}
-                                        </GetByLanguage>
-                                        <GetByLanguage lang="es">
-                                            {getMonthName(job.dates[0], "es", month)} -{" "}
-                                            {getMonthName(job.dates[1], "es", month)}
-                                        </GetByLanguage>
-                                    </span>
-                                </p>
-                            </div>
-                            <ul
-                                className={`grid grid-cols-2 justify-items-center gap-1.5 p-1.5 rounded-lg mainBackground`}
-                                style={{ gridAutoRows: "minmax(0, 116px)" }}
-                            >
-                                {job.images.map((image, index) => (
-                                    <li
-                                        className={clsx("w-full h-full", {
-                                            "col-span-2": image.expanded,
-                                        })}
-                                        key={index}
-                                    >
-                                        {image.choosable ? (
-                                            <button
-                                                type="button"
-                                                className="block w-full h-full"
-                                                onClick={() => openModal(image.title)}
-                                                aria-haspopup="dialog"
-                                            >
-                                                <img
-                                                    className={clsx(
-                                                        "h-full w-full transition-transform hover:scale-105 select-none object-cover",
-                                                        { "object-top": image.expanded },
-                                                    )}
-                                                    src={image.src}
-                                                    alt={image.title}
-                                                    draggable="false"
-                                                    loading="lazy"
-                                                />
-                                            </button>
-                                        ) : (
-                                            <img
-                                                className="h-full w-full select-none object-cover"
-                                                src={image.src}
-                                                alt={image.title}
-                                                draggable="false"
-                                                loading="lazy"
-                                            />
-                                        )}
-                                        {image.choosable && (
-                                            <Modal id={image.title} title={image.title}>
-                                                <img
-                                                    className="w-full select-none"
-                                                    src={image.src}
-                                                    alt={image.title}
-                                                    draggable="false"
-                                                />
-                                            </Modal>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </article>
-                    </li>
+            <PixelIcon
+                name="leaf"
+                className="absolute top-3 right-4 w-10 h-10 sm:w-12 sm:h-12"
+            />
+            <p className="mb-5 max-w-xl">{t.intro}</p>
+            <ol className="grid gap-5">
+                {quests.map((job, i) => (
+                    <Quest
+                        key={job.company}
+                        job={job}
+                        index={i}
+                        open={fullView || openSet.has(i)}
+                        onToggle={() => toggle(i)}
+                        collapsible={!fullView}
+                        headingLevel={(level || 1) + 1}
+                        t={t}
+                        lang={lang}
+                        monthStyle={monthStyle}
+                    />
                 ))}
-            </ul>
+            </ol>
         </InfoSection>
     );
 };
