@@ -1,39 +1,17 @@
 import React from "react";
 import clsx from "clsx";
-import "../styles/Confetti.css";
+import { pixelBurstFrom } from "../utils/pixelBurst";
 
-/*
- * Confetti made of the clicked icon. The SVG is taken from the DOM (with its
- * computed colors inlined) instead of react-dom/server, which kept ~250 kB
- * out of the bundle.
- */
-const showConfetti = async (svgEl, styles) => {
-    if (!svgEl) return;
+/** The slot's own icon as an image URL, with its computed colors inlined. */
+const iconImage = (svgEl, styles) => {
+    if (!svgEl) return null;
     const clone = svgEl.cloneNode(true);
     const computed = getComputedStyle(svgEl);
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    clone.setAttribute("width", "64");
-    clone.setAttribute("height", "64");
+    clone.removeAttribute("class");
     clone.style.fill = styles?.fill || computed.fill;
     if (styles?.background) clone.style.background = styles.background;
-    const url = URL.createObjectURL(
-        new Blob([clone.outerHTML], { type: "image/svg+xml" }),
-    );
-    // Loaded on first click: keeps the particles engine out of the initial bundle.
-    const { confetti } = await import("@tsparticles/confetti");
-    confetti({
-        zIndex: 9999,
-        spread: 360,
-        ticks: 200,
-        gravity: 1,
-        decay: 0.94,
-        startVelocity: 30,
-        particleCount: 40,
-        scalar: 3,
-        origin: { x: 0.5, y: 1 },
-        shapes: ["image"],
-        shapeOptions: { image: [{ src: url, width: 32, height: 32 }] },
-    });
+    return `data:image/svg+xml;utf8,${encodeURIComponent(clone.outerHTML)}`;
 };
 
 /** One inventory slot. */
@@ -42,10 +20,8 @@ const ToolBanner = ({ icon: Icon, name = "", className = "", styles, hint = "" }
         <button
             className="inventory-slot group"
             onClick={(e) => {
-                const reduced = window.matchMedia(
-                    "(prefers-reduced-motion: reduce)",
-                ).matches;
-                if (!reduced) showConfetti(e.currentTarget.querySelector("svg"), styles);
+                const slot = e.currentTarget;
+                pixelBurstFrom(slot, iconImage(slot.querySelector("svg"), styles));
             }}
             type="button"
             title={hint}

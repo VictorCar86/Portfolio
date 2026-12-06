@@ -1,7 +1,7 @@
 import React from "react";
 
 // Palette keys used in the sprite strings below.
-const colors = {
+export const colors = {
     k: "#2b1d14", // ink
     b: "#5a3a22", // bark
     w: "#8b5a2b", // wood
@@ -16,7 +16,7 @@ const colors = {
 };
 
 // 10x10 sprites, one character per pixel ("." = transparent).
-const sprites = {
+export const sprites = {
     cabin: [
         "....rr....",
         "...rrrr.k.",
@@ -203,6 +203,25 @@ const sprites = {
         ".kkkkkkkk.",
         "..........",
     ],
+};
+
+/** Sprite as a standalone SVG data URI (for <img>, CSS backgrounds, particles). */
+const uriCache = new Map();
+export const spriteDataURI = (name) => {
+    if (uriCache.has(name)) return uriCache.get(name);
+    const rows = sprites[name];
+    if (!rows) return null;
+    let rects = "";
+    rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+            if (colors[ch])
+                rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[ch]}"/>`;
+        }),
+    );
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rects}</svg>`;
+    const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    uriCache.set(name, uri);
+    return uri;
 };
 
 const PixelIcon = ({ name, className = "" }) => {

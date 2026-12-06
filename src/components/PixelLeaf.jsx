@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import PixelIcon from "./PixelIcon";
-import confettiAtSides from "../utils/confettiAtSides";
+import { pixelRainSides, preloadSprites } from "../utils/pixelBurst";
 import useLanguageStore from "../store/languageStore";
 import { useReducedMotion } from "../hooks/useTypewriter";
 import { playSfx } from "../utils/sfx";
 
 /*
  * The maple leaf behind the portrait (the original cozy detail), now in pixels.
- * Click it: it falls in steps, autumn confetti rains and a new leaf grows back.
+ * Click it: it falls in steps, pixel leaves rain from the sides and a new leaf grows back.
  */
 const PixelLeaf = ({ className = "" }) => {
     const lang = useLanguageStore((s) => s.lang);
@@ -16,12 +16,15 @@ const PixelLeaf = ({ className = "" }) => {
     const [state, setState] = useState("idle"); // idle | falling | growing
     const timers = useRef([]);
 
-    useEffect(() => () => timers.current.forEach(clearTimeout), []);
+    useEffect(() => {
+        preloadSprites(["maple", "leaf"]);
+        return () => timers.current.forEach(clearTimeout);
+    }, []);
 
     const shake = () => {
         if (state !== "idle") return;
         playSfx("leaf");
-        if (!reduced) confettiAtSides();
+        pixelRainSides(["maple", "leaf"]);
         setState("falling");
         timers.current.push(
             setTimeout(() => setState("growing"), reduced ? 300 : 2600),

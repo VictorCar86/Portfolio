@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import InfoSection, {
     SectionHeadingContext,
@@ -10,7 +10,7 @@ import UKFlagIcon from "../components/Icons/UKFlagIcon";
 import SpainIcon from "../assets/images/spain.webp";
 import useLanguageStore from "../store/languageStore";
 import { tools } from "../utils/toolsList";
-import confettiAtSides from "../utils/confettiAtSides";
+import { pixelRainSides, preloadSprites } from "../utils/pixelBurst";
 
 const text = {
     en: {
@@ -132,6 +132,8 @@ const Skills = () => {
     const [active, setActive] = useState(0);
     const tabRefs = useRef([]);
 
+    useEffect(() => preloadSprites(["mushroom"]), []);
+
     const categories = [
         {
             id: "frontend",
@@ -183,7 +185,7 @@ const Skills = () => {
             <button
                 type="button"
                 className="absolute top-2 right-3 p-1 transition-transform duration-150 ease-[steps(2,end)] hover:-translate-y-1 hover:rotate-6"
-                onClick={() => confettiAtSides(["🍄", "🍄‍🟫"])}
+                onClick={() => pixelRainSides(["mushroom"])}
                 aria-label={t.mushroom}
             >
                 <PixelIcon name="mushroom" className="w-10 h-10 sm:w-12 sm:h-12" />
