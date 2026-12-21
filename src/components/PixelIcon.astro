@@ -1,0 +1,23 @@
+---
+/* A 10x10 (or 16x16) pixel sprite as crisp inline SVG, built at compile time. */
+import { spriteRuns } from "../data/sprites";
+
+interface Props {
+    name: string;
+    class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const { width, height, runs } = spriteRuns(name);
+if (!runs.length) throw new Error(`[PixelIcon] unknown sprite "${name}"`);
+---
+
+<svg
+    class={className}
+    viewBox={`0 0 ${width} ${height}`}
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+    focusable="false"
+>
+    {runs.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
+</svg>

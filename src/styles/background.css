@@ -1,0 +1,237 @@
+/*
+ * Time-of-day themes. <html data-time="day|dusk|night"> is set by an inline script in
+ * <head> before the first paint; the scene SVG only references these variables.
+ */
+:root,
+:root[data-time="night"] {
+    --sky-0: #12142b;
+    --sky-1: #181b36;
+    --sky-2: #1f2240;
+    --sky-3: #262b4d;
+    --sky-4: #2f355a;
+    --sky-5: #3b4a6b;
+    --scene-mountain: #232a44;
+    --scene-hill: #1b3326;
+    --scene-far-pine: #142a1f;
+    --scene-ground: #355a2a;
+    --scene-ground-dark: #2a4a22;
+    --scene-grass: #5f8a3a;
+    --scene-near-pine: #0f1d15;
+    --scene-smoke: #4b4f6a;
+    --scene-window: #d9a441;
+}
+:root[data-time="dusk"] {
+    --sky-0: #1f2240;
+    --sky-1: #2a2f55;
+    --sky-2: #3b4a6b;
+    --sky-3: #6b4d66;
+    --sky-4: #a85a52;
+    --sky-5: #e0703a;
+    --scene-mountain: #2d3550;
+    --scene-hill: #24412f;
+    --scene-far-pine: #1d3427;
+    --scene-ground: #4f7a3a;
+    --scene-ground-dark: #3d5f2d;
+    --scene-grass: #8cb04a;
+    --scene-near-pine: #16261c;
+    --scene-smoke: #6b6f8a;
+}
+:root[data-time="day"] {
+    --sky-0: #6fa8d6;
+    --sky-1: #82b8de;
+    --sky-2: #97c6e3;
+    --sky-3: #b2d6e8;
+    --sky-4: #cde4e6;
+    --sky-5: #e8ecd6;
+    --scene-mountain: #7d93b8;
+    --scene-hill: #4c7d43;
+    --scene-far-pine: #335f3a;
+    --scene-ground: #5e9440;
+    --scene-ground-dark: #4a7a33;
+    --scene-grass: #9cc95a;
+    --scene-near-pine: #24472c;
+    --scene-smoke: #d8dde6;
+    --scene-window: #8b5a2b;
+}
+
+.scene-backdrop {
+    background-color: var(--sky-0);
+}
+.sky-0 { fill: var(--sky-0); }
+.sky-1 { fill: var(--sky-1); }
+.sky-2 { fill: var(--sky-2); }
+.sky-3 { fill: var(--sky-3); }
+.sky-4 { fill: var(--sky-4); }
+.sky-5 { fill: var(--sky-5); }
+.scene-mountain { fill: var(--scene-mountain); }
+.scene-hill { fill: var(--scene-hill); }
+.scene-far-pine { fill: var(--scene-far-pine); }
+.scene-ground { fill: var(--scene-ground); }
+.scene-ground-dark { fill: var(--scene-ground-dark); }
+.scene-grass { fill: var(--scene-grass); }
+.scene-near-pine { fill: var(--scene-near-pine); }
+.scene-smoke { fill: var(--scene-smoke); }
+
+/* What each time of day shows. */
+.scene-day,
+.scene-dusk,
+.scene-moon {
+    display: none;
+}
+:root[data-time="day"] .scene-day,
+:root[data-time="dusk"] .scene-dusk,
+:root:not([data-time="day"]):not([data-time="dusk"]) .scene-moon {
+    display: inline;
+}
+:root[data-time="day"] .scene-dark {
+    display: none;
+}
+
+/* Its own composition for portrait screens instead of a crop. */
+.pixel-scene--portrait {
+    display: none;
+}
+@media (max-aspect-ratio: 4/5) {
+    .pixel-scene--landscape {
+        display: none;
+    }
+    .pixel-scene--portrait {
+        display: block;
+    }
+}
+
+.pixel-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.pixel-scene__star {
+    animation: scene-twinkle 3.5s steps(1, end) infinite;
+}
+
+.pixel-scene__window {
+    fill: var(--scene-window);
+    animation: scene-flicker 4s steps(1, end) infinite;
+}
+/* Lights off by day. */
+:root[data-time="day"] .pixel-scene__window {
+    animation: none;
+}
+
+.pixel-scene__smoke {
+    opacity: 0;
+    animation: scene-smoke 2.8s steps(7, end) infinite;
+}
+
+.pixel-scene__firefly {
+    animation: scene-firefly 5s steps(10, end) infinite;
+}
+
+.pixel-scene__cloud {
+    animation: scene-cloud 40s steps(80, end) infinite;
+}
+
+.pixel-scene__leaf {
+    opacity: 0;
+    animation: scene-leaf 9s steps(36, end) infinite;
+}
+
+@keyframes scene-twinkle {
+    0%,
+    70% {
+        opacity: 1;
+    }
+    80% {
+        opacity: 0.2;
+    }
+}
+
+@keyframes scene-flicker {
+    0%,
+    90% {
+        fill: #d9a441;
+    }
+    93% {
+        fill: #f5c768;
+    }
+    96% {
+        fill: #c58f32;
+    }
+}
+
+@keyframes scene-smoke {
+    0% {
+        opacity: 0.9;
+        transform: translate(0, 0);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(6px, -24px);
+    }
+}
+
+@keyframes scene-firefly {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translate(0, 0);
+    }
+    30% {
+        opacity: 1;
+    }
+    50% {
+        transform: translate(6px, -8px);
+    }
+    70% {
+        opacity: 1;
+    }
+    85% {
+        opacity: 0;
+        transform: translate(-4px, -14px);
+    }
+}
+
+@keyframes scene-cloud {
+    from {
+        transform: translateX(-40px);
+    }
+    to {
+        transform: translateX(40px);
+    }
+}
+
+@keyframes scene-leaf {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+    25% {
+        transform: translate(10px, 60px);
+    }
+    50% {
+        transform: translate(-6px, 120px);
+    }
+    75% {
+        transform: translate(12px, 180px);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(0, 240px);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pixel-scene__star,
+    .pixel-scene__window,
+    .pixel-scene__firefly,
+    .pixel-scene__smoke,
+    .pixel-scene__cloud {
+        animation: none;
+    }
+    .pixel-scene__leaf {
+        display: none;
+    }
+}

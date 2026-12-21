@@ -1,6 +1,6 @@
 # Portfolio
 
-Personal portfolio built with React, Vite and Tailwind.
+Personal portfolio built with Astro and Tailwind: static pages, a few kilobytes of JavaScript, English at `/` and Spanish at `/es/`.
 
 ```sh
 bun install

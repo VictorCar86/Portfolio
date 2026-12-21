@@ -1,0 +1,177 @@
+---
+import InfoSection from "../components/InfoSection.astro";
+import PixelIcon from "../components/PixelIcon.astro";
+import Inventory from "../components/Inventory.astro";
+import Languages from "../components/Languages.astro";
+import { spokenLanguages } from "../data/languages";
+import { tools, type Tool } from "../data/tools";
+import type { Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    level: 1 | 2;
+    /** Inside the "read all" page: every category at once instead of tabs. */
+    full: boolean;
+}
+
+const { lang, level, full } = Astro.props;
+
+const text = {
+    en: {
+        title: "Skills",
+        intro: "My inventory: the tools I use most to design and build efficient, functional web apps.",
+        tabs: "Inventory categories",
+        languages: "Languages",
+        slotHint: "Click for a surprise",
+        mushroom: "Surprise mushroom",
+        items: (n: number) => `${n} items`,
+    },
+    es: {
+        title: "Habilidades",
+        intro: "Mi inventario: las herramientas que más uso para diseñar y construir aplicaciones web eficientes y funcionales.",
+        tabs: "Categorías del inventario",
+        languages: "Idiomas",
+        slotHint: "Pulsa para una sorpresa",
+        mushroom: "Seta sorpresa",
+        items: (n: number) => `${n} objetos`,
+    },
+}[lang];
+
+const SubHeading = `h${level + 1}` as "h2" | "h3";
+
+const categories: { id: string; label: string; icon: string; tools?: Tool[]; count: number }[] = [
+    { id: "frontend", label: "Frontend", icon: "chest", tools: tools.frontend, count: tools.frontend.length },
+    { id: "backend", label: "Backend", icon: "chest", tools: tools.backend, count: tools.backend.length },
+    { id: "languages", label: text.languages, icon: "scroll", count: spokenLanguages[lang].length },
+];
+---
+
+<InfoSection id="skills" title={text.title} icon="chest" level={level}>
+    <button
+        type="button"
+        data-mushroom
+        class="absolute top-2 right-3 p-1 transition-transform duration-150 ease-[steps(2,end)] hover:-translate-y-1 hover:rotate-6"
+        aria-label={text.mushroom}
+    >
+        <PixelIcon name="mushroom" class="w-10 h-10 sm:w-12 sm:h-12" />
+    </button>
+
+    <p class="relative max-w-xl mb-5 pr-12">{text.intro}</p>
+
+    {
+        full ? (
+            <div class="grid gap-6">
+                {categories.map((c) => (
+                    <div>
+                        <SubHeading class="font-pixel text-xl mb-3">{c.label}</SubHeading>
+                        {c.tools ? (
+                            <Inventory items={c.tools} hint={text.slotHint} />
+                        ) : (
+                            <Languages lang={lang} />
+                        )}
+                    </div>
+                ))}
+            </div>
+        ) : (
+            <div data-tabs>
+                <div
+                    role="tablist"
+                    aria-label={text.tabs}
+                    class="flex flex-wrap gap-x-1 gap-y-2 mb-[calc(var(--px)*-1)] relative z-10"
+                >
+                    {categories.map((c, i) => (
+                        <button
+                            id={`tab-${c.id}`}
+                            role="tab"
+                            type="button"
+                            aria-selected={String(i === 0)}
+                            aria-controls={`panel-${c.id}`}
+                            tabindex={i === 0 ? 0 : -1}
+                            class="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 font-pixel text-base sm:text-lg border-[length:var(--px)] border-px-ink bg-px-cream text-px-bark hover:bg-px-paper aria-selected:bg-px-night aria-selected:text-px-honey aria-selected:border-b-px-night"
+                        >
+                            <PixelIcon name={c.icon} class="w-5 h-5" />
+                            {c.label}
+                            <span class="text-xs opacity-80" aria-hidden="true">
+                                ×{c.count}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+                {categories.map((c, i) => (
+                    <div
+                        id={`panel-${c.id}`}
+                        role="tabpanel"
+                        aria-labelledby={`tab-${c.id}`}
+                        hidden={i !== 0}
+                        tabindex="0"
+                        class="p-3 sm:p-4 bg-px-night border-[length:var(--px)] border-px-ink"
+                    >
+                        <p class="sr-only">{text.items(c.count)}</p>
+                        {c.tools ? (
+                            <Inventory items={c.tools} hint={text.slotHint} />
+                        ) : (
+                            <Languages lang={lang} />
+                        )}
+                    </div>
+                ))}
+            </div>
+        )
+    }
+</InfoSection>
+
+<script>
+    import { pixelBurstFrom, pixelRainSides, preloadSprites } from "../lib/pixelBurst";
+
+    preloadSprites(["mushroom"]);
+    document
+        .querySelectorAll("[data-mushroom]")
+        .forEach((b) => b.addEventListener("click", () => pixelRainSides(["mushroom"])));
+
+    /** The slot's own icon as an image URL, with its computed colors inlined. */
+    const iconImage = (svgEl: SVGElement | null, fill?: string, background?: string) => {
+        if (!svgEl) return null;
+        const clone = svgEl.cloneNode(true) as SVGElement;
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.removeAttribute("class");
+        clone.style.fill = fill || getComputedStyle(svgEl).fill;
+        if (background) clone.style.background = background;
+        return `data:image/svg+xml;utf8,${encodeURIComponent(clone.outerHTML)}`;
+    };
+
+    document.querySelectorAll<HTMLButtonElement>(".inventory-slot").forEach((slot) =>
+        slot.addEventListener("click", () =>
+            pixelBurstFrom(
+                slot,
+                iconImage(slot.querySelector("svg"), slot.dataset.fill, slot.dataset.background),
+            ),
+        ),
+    );
+
+    // Tabs pattern: arrows move between tabs, Home/End jump to the ends.
+    document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+        const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+        const select = (index: number, focus = false) => {
+            tabs.forEach((tab, i) => {
+                const on = i === index;
+                tab.setAttribute("aria-selected", String(on));
+                tab.tabIndex = on ? 0 : -1;
+                document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !on;
+            });
+            if (focus) tabs[index].focus();
+        };
+        tabs.forEach((tab, i) => tab.addEventListener("click", () => select(i)));
+        root.querySelector('[role="tablist"]')!.addEventListener("keydown", (e) => {
+            const { key } = e as KeyboardEvent;
+            const current = tabs.findIndex((t) => t.tabIndex === 0);
+            const moves: Record<string, number> = {
+                ArrowRight: (current + 1) % tabs.length,
+                ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1,
+            };
+            if (!(key in moves)) return;
+            e.preventDefault();
+            select(moves[key], true);
+        });
+    });
+</script>

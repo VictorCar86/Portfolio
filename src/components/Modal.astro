@@ -1,0 +1,70 @@
+---
+/*
+ * Pixel window built on <dialog>: native focus trap, Esc to close and focus returned
+ * to the opener. Open it with any button carrying data-open-modal="<id>".
+ * Content inside a <template> slot is only created while the window is open, so a
+ * video does not load (or play) until it is wanted.
+ */
+import "../styles/modal.css";
+import { ui, type Lang } from "../i18n";
+
+interface Props {
+    id: string;
+    title: string;
+    lang: Lang;
+}
+
+const { id, title, lang } = Astro.props;
+---
+
+<dialog
+    id={id}
+    data-modal
+    aria-labelledby={`${id}-title`}
+    class="pixel-modal p-0 bg-transparent overflow-visible max-w-[min(56rem,calc(100vw-2rem))] w-full"
+>
+    <div class="pixel-frame animate-pixel-pop">
+        <div class="flex items-center justify-between gap-3 px-4 py-2 bg-px-bark text-px-paper">
+            <h2 id={`${id}-title`} class="font-pixel text-lg truncate">{title}</h2>
+            <button
+                type="button"
+                data-close-modal
+                class="pixel-btn !min-h-[36px] !px-2 text-sm"
+                aria-label={ui[lang].close}
+            >
+                <span aria-hidden="true">✕</span>
+            </button>
+        </div>
+        <div class="p-3 sm:p-4 max-h-[calc(100dvh-8rem)] overflow-auto" data-modal-body>
+            <slot />
+        </div>
+    </div>
+</dialog>
+
+<script>
+    document.addEventListener("click", (e) => {
+        const target = e.target as Element;
+        const opener = target.closest<HTMLElement>("[data-open-modal]");
+        if (opener) {
+            const dialog = document.getElementById(opener.dataset.openModal!);
+            if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
+            const body = dialog.querySelector("[data-modal-body]")!;
+            const lazy = body.querySelector("template");
+            if (lazy) body.append(lazy.content.cloneNode(true));
+            dialog.showModal();
+            return;
+        }
+        // Close button, or a click on the backdrop (the dialog element itself).
+        const dialog = target.closest("dialog[data-modal]") as HTMLDialogElement | null;
+        if (dialog && (target === dialog || target.closest("[data-close-modal]"))) dialog.close();
+    });
+
+    // Lazy content goes away on close (Esc, button or backdrop): the video stops.
+    document.querySelectorAll<HTMLDialogElement>("dialog[data-modal]").forEach((dialog) =>
+        dialog.addEventListener("close", () => {
+            const body = dialog.querySelector("[data-modal-body]")!;
+            if (body.querySelector("template"))
+                body.querySelectorAll(":scope > :not(template)").forEach((el) => el.remove());
+        }),
+    );
+</script>

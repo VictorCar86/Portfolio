@@ -1,0 +1,72 @@
+---
+/*
+ * One page of the village: a single place (its section as the <h1>), or the
+ * "read all" page with every section in a row (as <h2>s) for a quick scan.
+ */
+import About from "../sections/About.astro";
+import Contact from "../sections/Contact.astro";
+import Experience from "../sections/Experience.astro";
+import Projects from "../sections/Projects.astro";
+import Skills from "../sections/Skills.astro";
+import { HUB, pathFor, places, sectionIds, ui, type Lang, type PageId, type SectionId } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    id: PageId;
+}
+
+const { lang, id } = Astro.props;
+const t = ui[lang];
+const sections = { about: About, experience: Experience, projects: Projects, skills: Skills, contact: Contact };
+const full = id === "all";
+const shown: SectionId[] = full ? [...sectionIds] : [id as SectionId];
+const level = full ? 2 : 1;
+const nextId = full ? null : sectionIds[(sectionIds.indexOf(id as SectionId) + 1) % sectionIds.length];
+---
+
+<div class="pt-[calc(var(--nav-h)+1.25rem)] pb-20">
+    {/* Back to the map + a hint about the Esc shortcut. */}
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+        <a href={pathFor(lang, HUB)} data-place="hub" class="pixel-btn text-base">
+            <span aria-hidden="true">◀</span>
+            {t.back}
+        </a>
+        <span
+            class="hidden md:inline pixel-frame pixel-frame--dark px-2 py-1 font-pixel text-sm"
+            aria-hidden="true"
+        >
+            {t.escBack}
+        </span>
+    </div>
+
+    {
+        full && (
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 mt-6">
+                <h1
+                    tabindex="-1"
+                    class="pixel-frame pixel-frame--dark inline-block px-4 py-2 font-pixel text-2xl sm:text-3xl text-px-honey"
+                >
+                    {t.fullTitle}
+                </h1>
+            </div>
+        )
+    }
+
+    {
+        shown.map((s) => {
+            const Section = sections[s];
+            return <Section lang={lang} level={level} full={full} />;
+        })
+    }
+
+    {
+        nextId && (
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 flex justify-end">
+                <a href={pathFor(lang, nextId)} data-place={nextId} class="pixel-btn text-base">
+                    {t.next} {places[nextId][lang].place}
+                    <span aria-hidden="true">▶</span>
+                </a>
+            </div>
+        )
+    }
+</div>

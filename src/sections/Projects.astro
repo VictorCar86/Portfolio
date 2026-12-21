@@ -1,0 +1,173 @@
+---
+import { Image } from "astro:assets";
+import Icon from "../components/Icon.astro";
+import InfoSection from "../components/InfoSection.astro";
+import Modal from "../components/Modal.astro";
+import PixelIcon from "../components/PixelIcon.astro";
+import projectsList from "../data/projects";
+import ImagePlaceholder from "../assets/images/image-placeholder.webp";
+import { ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    level: 1 | 2;
+}
+
+const { lang, level } = Astro.props;
+
+const text = {
+    en: {
+        title: "Projects",
+        intro: "I've built various projects, each designed to address specific challenges. Pick a cartridge to see it running.",
+        code: "Source code",
+        live: "See live",
+        preview: "Preview",
+        video: "Video",
+    },
+    es: {
+        title: "Proyectos",
+        intro: "He construido diversos proyectos, cada uno diseñado para resolver desafíos específicos. Elige un cartucho para verlo en acción.",
+        code: "Código",
+        live: "Ver en vivo",
+        preview: "Vista previa de",
+        video: "Vídeo",
+    },
+}[lang];
+
+// Cloudinary can render a still frame of a video: much lighter than loading every video.
+const posterFor = (videoSrc: string) =>
+    videoSrc.replace("/upload/", "/upload/so_2,w_640,f_auto,q_auto/").replace(/\.\w+$/, ".jpg");
+
+const Heading = `h${level + 1}` as "h2" | "h3";
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+const thumbClass =
+    "w-full h-full object-cover object-top transition-transform duration-150 ease-[steps(2,end)] group-hover:scale-105";
+const newTab = ui[lang].newTab;
+---
+
+<InfoSection id="projects" title={text.title} icon="scroll" level={level} maxWidth="max-w-6xl">
+    <PixelIcon name="flower" class="absolute top-3 right-4 w-10 h-10 sm:w-12 sm:h-12" />
+    <p class="relative max-w-2xl mb-6">{text.intro}</p>
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+            projectsList.map((project, index) => {
+                const hasPreview = Boolean(project.videoSrc || project.imageSrc);
+                const modalId = `project-${slug(project.title)}`;
+                const preview = `${text.preview} ${project.title}`;
+                return (
+                    <li class="flex">
+                        <article class="cartridge pixel-frame flex flex-col w-full">
+                            {/* Cartridge label strip */}
+                            <div class="flex items-center justify-between px-3 py-1.5 bg-px-bark text-px-cream font-pixel text-xs">
+                                <span>No. {String(index + 1).padStart(2, "0")}</span>
+                                <span class="cartridge__grooves" aria-hidden="true" />
+                            </div>
+
+                            <button
+                                type="button"
+                                class="group relative block w-full aspect-video overflow-hidden bg-px-ink disabled:cursor-default"
+                                data-open-modal={hasPreview ? modalId : undefined}
+                                disabled={!hasPreview}
+                                aria-haspopup="dialog"
+                                aria-label={project.videoSrc ? `${text.video}: ${preview}` : preview}
+                            >
+                                {project.videoSrc ? (
+                                    <img
+                                        class={thumbClass}
+                                        src={posterFor(project.videoSrc)}
+                                        alt=""
+                                        width="640"
+                                        height="360"
+                                        loading="lazy"
+                                        decoding="async"
+                                        draggable="false"
+                                    />
+                                ) : (
+                                    <Image
+                                        class={thumbClass}
+                                        src={project.imageSrc ?? ImagePlaceholder}
+                                        alt=""
+                                        widths={[400, 640]}
+                                        sizes="(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw"
+                                        loading="lazy"
+                                        draggable="false"
+                                    />
+                                )}
+                                {project.videoSrc && (
+                                    <span
+                                        class="absolute inset-0 grid place-items-center bg-px-ink/30"
+                                        aria-hidden="true"
+                                    >
+                                        <span class="pixel-btn !min-h-0 !px-3 !py-1 text-sm">
+                                            ▶ {text.video}
+                                        </span>
+                                    </span>
+                                )}
+                            </button>
+
+                            <div class="flex flex-col flex-1 gap-3 p-4">
+                                <Heading class="font-pixel text-lg sm:text-xl leading-tight">
+                                    {project.title}
+                                </Heading>
+                                <div class="mt-auto grid grid-cols-2 gap-2">
+                                    <a
+                                        class="pixel-btn pixel-btn--ghost !px-2 text-sm"
+                                        href={project.github}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <Icon name="fi-github" /> {text.code}
+                                        <span class="sr-only">
+                                            {project.title} {newTab}
+                                        </span>
+                                    </a>
+                                    <a
+                                        class="pixel-btn !px-2 text-sm"
+                                        href={project.page}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <Icon name="fi-external-link" /> {text.live}
+                                        <span class="sr-only">
+                                            {project.title} {newTab}
+                                        </span>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                        {hasPreview && (
+                            <Modal id={modalId} title={project.title} lang={lang}>
+                                {/* Nothing loads (or plays) until the window is open. */}
+                                <template>
+                                    {project.videoSrc ? (
+                                        <video
+                                            class="w-full bg-px-ink"
+                                            src={project.videoSrc}
+                                            poster={posterFor(project.videoSrc)}
+                                            controls
+                                            autoplay
+                                            muted
+                                            playsinline
+                                            controlslist="nodownload"
+                                            disablepictureinpicture
+                                        />
+                                    ) : (
+                                        <Image
+                                            class="w-full"
+                                            src={project.imageSrc!}
+                                            alt={project.title}
+                                            widths={[640, 1280]
+                                                .filter((w) => w < project.imageSrc!.width)
+                                                .concat(project.imageSrc!.width)}
+                                            sizes="(min-width: 56rem) 54rem, 95vw"
+                                        />
+                                    )}
+                                </template>
+                            </Modal>
+                        )}
+                    </li>
+                );
+            })
+        }
+    </ul>
+</InfoSection>

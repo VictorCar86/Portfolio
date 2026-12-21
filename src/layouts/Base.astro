@@ -1,0 +1,126 @@
+---
+import { Font } from "astro:assets";
+import "../styles/global.css";
+import Background from "../components/Background.astro";
+import Navbar from "../components/Navbar.astro";
+import { HUB, SITE, languages, pathFor, places, ui, type Lang, type ViewId } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    view: ViewId;
+}
+
+const { lang, view } = Astro.props;
+const t = ui[lang];
+const title = view === HUB ? `${SITE} - Portfolio` : `${places[view][lang].label} · ${SITE}`;
+const canonical = new URL(pathFor(lang, view), Astro.site);
+---
+
+<!doctype html>
+<html lang={lang} data-time="night" data-sound="off" data-view={view}>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <meta name="theme-color" content="#1f2240" />
+        <meta name="description" content={t.description} />
+        <title>{title}</title>
+        <link rel="canonical" href={canonical} />
+        {
+            languages.map((l) => (
+                <link rel="alternate" hreflang={l} href={new URL(pathFor(l, view), Astro.site)} />
+            ))
+        }
+        <link rel="alternate" hreflang="x-default" href={new URL(pathFor("en", view), Astro.site)} />
+        <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+
+        {/* Runs before the first paint: no flash of the wrong sky or sound icon. */}
+        <script is:inline define:vars={{ lang, isHub: view === HUB }}>
+            (function () {
+                var root = document.documentElement;
+                var themes = { day: 1, dusk: 1, night: 1 };
+                var forced = new URLSearchParams(location.search).get("time");
+                var forHour = function (h) {
+                    if (h >= 7 && h < 17) return "day";
+                    if ((h >= 17 && h < 20) || (h >= 5 && h < 7)) return "dusk";
+                    return "night";
+                };
+                var apply = function () {
+                    root.dataset.time = themes[forced] ? forced : forHour(new Date().getHours());
+                };
+                apply();
+                if (!themes[forced]) setInterval(apply, 5 * 60 * 1000);
+
+                var saved = function (key) {
+                    try {
+                        return localStorage.getItem(key);
+                    } catch (e) {
+                        return null;
+                    }
+                };
+                root.dataset.sound = saved("portfolio-sound") === "on" ? "on" : "off";
+
+                if (!isHub) return;
+                var base = lang === "en" ? "/" : "/es/";
+                // Language saved by the old single-page version: honour it once.
+                var savedLang = saved("portfolio-lang");
+                var target = base;
+                if (!/(^|; )nf_lang=/.test(document.cookie) && savedLang && savedLang !== lang) {
+                    document.cookie = "nf_lang=" + savedLang + "; path=/; max-age=31536000; samesite=lax";
+                    target = savedLang === "en" ? "/" : "/es/";
+                }
+                // Old hash links (#/about, #about) now have real pages.
+                var id = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+                var ids = ["about", "experience", "projects", "skills", "contact", "all"];
+                if (ids.indexOf(id) !== -1) target += id + "/";
+                if (target !== location.pathname) location.replace(target + location.search);
+            })();
+        </script>
+
+        <Font cssVariable="--font-pixelify" preload />
+        <Font cssVariable="--font-outfit" preload />
+
+        {/* Microsoft Clarity Tracking Code for https://victorcarreno.netlify.app */}
+        <script is:inline>
+            (function (c, l, a, r, i, t, y) {
+                c[a] =
+                    c[a] ||
+                    function () {
+                        (c[a].q = c[a].q || []).push(arguments);
+                    };
+                t = l.createElement(r);
+                t.async = 1;
+                t.src = "https://www.clarity.ms/tag/" + i;
+                y = l.getElementsByTagName(r)[0];
+                y.parentNode.insertBefore(t, y);
+            })(window, document, "clarity", "script", "ttbl5caq22");
+        </script>
+    </head>
+    <body>
+        <a
+            href="#main"
+            class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] pixel-btn"
+        >
+            {t.skip}
+        </a>
+        <Background />
+        <div class="relative z-10 min-h-[100dvh] w-full">
+            <header>
+                <Navbar lang={lang} view={view} />
+            </header>
+            <main id="main" tabindex="-1" class="screen-in overflow-x-clip sm:text-lg text-px-ink">
+                <slot />
+            </main>
+            <footer class="pb-6 text-center font-pixel text-sm text-px-cream">
+                <p class="inline-block pixel-frame pixel-frame--dark px-4 py-2">
+                    © <span data-year>{new Date().getFullYear()}</span>
+                    {SITE} · {t.madeWith}
+                    <span aria-hidden="true">🍁</span>
+                    <span class="sr-only">{t.love}</span>
+                </p>
+            </footer>
+        </div>
+        <script>
+            import "../scripts/global";
+        </script>
+    </body>
+</html>

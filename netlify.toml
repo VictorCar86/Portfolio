@@ -1,4 +1,18 @@
+# Build command and publish directory ("dist") stay as set in the Netlify UI.
+# Astro 6 needs Node 22.12+.
+[build.environment]
+NODE_VERSION = "22.12.0"
+
+# Visitors whose browser prefers Spanish land on the Spanish map.
+# Netlify's nf_lang cookie (set by the language switch) overrides the header.
 [[redirects]]
-from = "/*"
-to = "/index.html"
-status = 200
+from = "/"
+to = "/es/"
+status = 302
+conditions = { Language = ["es"] }
+
+# Long-lived cache for fingerprinted build assets.
+[[headers]]
+for = "/_astro/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"

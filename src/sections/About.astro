@@ -1,0 +1,241 @@
+---
+import { Image } from "astro:assets";
+import InfoSection from "../components/InfoSection.astro";
+import PixelIcon from "../components/PixelIcon.astro";
+import { aboutInfo } from "../data/about";
+import profileImg from "../assets/images/profile.webp";
+import type { Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    level: 1 | 2;
+    /** Inside the "read all" page: show everything, no interaction needed. */
+    full: boolean;
+}
+
+const { lang, level, full } = Astro.props;
+
+const text = {
+    en: {
+        title: "About me",
+        next: "Next",
+        prev: "Back",
+        restart: "Start over",
+        showAll: "Show all the text",
+        showDialog: "Back to the dialog",
+        skip: "Skip",
+        page: "Page {n} of {total}",
+    },
+    es: {
+        title: "Sobre mí",
+        next: "Siguiente",
+        prev: "Atrás",
+        restart: "Volver a empezar",
+        showAll: "Mostrar todo el texto",
+        showDialog: "Volver al diálogo",
+        skip: "Saltar",
+        page: "Página {n} de {total}",
+    },
+}[lang];
+
+const pages = aboutInfo.map((info) => info[lang]);
+const total = pages.length;
+const pageLabel = (n: number) => text.page.replace("{n}", String(n)).replace("{total}", String(total));
+const imageSizes = "(min-width: 1024px) 340px, (min-width: 768px) 30vw, 90vw";
+---
+
+<InfoSection id="about" title={text.title} icon="cabin" level={level}>
+    <PixelIcon name="sprout" class="absolute top-3 right-4 w-10 h-10 sm:w-12 sm:h-12" />
+
+    {
+        !full && (
+            <div
+                data-about-dialog
+                data-pages={JSON.stringify(pages)}
+                data-labels={JSON.stringify(text)}
+                class="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start"
+            >
+                <figure class="pixel-frame overflow-hidden" aria-hidden="true">
+                    {aboutInfo.map((info, i) => (
+                        <Image
+                            data-about-image
+                            class:list={["w-full aspect-[4/3] object-cover", i > 0 && "hidden"]}
+                            src={info.image}
+                            alt=""
+                            widths={[360, 640]}
+                            sizes={imageSizes}
+                            draggable="false"
+                            loading={i === 0 ? "eager" : "lazy"}
+                        />
+                    ))}
+                </figure>
+
+                <div class="pixel-frame pixel-frame--dark p-4 sm:p-5">
+                    <div class="flex items-center gap-3 mb-3">
+                        <Image
+                            class="w-12 h-12 sm:w-14 sm:h-14 object-cover border-[length:var(--px)] border-px-honey bg-px-dusk"
+                            src={profileImg}
+                            alt=""
+                            width={56}
+                            height={56}
+                            densities={[1, 2]}
+                            draggable="false"
+                        />
+                        <p class="font-pixel text-xl text-px-honey">Victor</p>
+                        <p class="ml-auto font-pixel text-sm text-px-cream/80" data-counter>
+                            1/{total}
+                        </p>
+                    </div>
+
+                    {/* The typed text is visual only (click/tap skips it); screen readers get
+                        the whole page at once and keyboard users have the buttons below. */}
+                    <div
+                        data-text-box
+                        class="relative min-h-[9.5rem] sm:min-h-[8rem] leading-relaxed text-px-paper cursor-pointer"
+                        aria-hidden="true"
+                    >
+                        <span data-text>{pages[0]}</span>
+                        <span
+                            data-arrow
+                            class="absolute right-0 bottom-0 font-pixel text-px-honey animate-blink"
+                        >
+                            ▼
+                        </span>
+                    </div>
+                    <p class="sr-only" aria-live="polite" data-live>
+                        {pageLabel(1)}. {pages[0]}
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2 mt-4">
+                        <button type="button" class="pixel-btn pixel-btn--ghost text-sm" data-prev disabled>
+                            <span aria-hidden="true">◀</span> {text.prev}
+                        </button>
+                        <button type="button" class="pixel-btn text-sm" data-next>
+                            <span data-next-label>{text.next}</span> <span aria-hidden="true">▶</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="ml-auto underline underline-offset-4 decoration-2 text-sm text-px-cream hover:text-px-honey min-h-[44px]"
+                            data-show-all
+                        >
+                            {text.showAll}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
+    {/* Every paragraph at once: for the full view, or when the visitor prefers reading. */}
+    <div data-about-all hidden={!full}>
+        <ol class="grid gap-5">
+            {
+                aboutInfo.map((info, i) => (
+                    <li
+                        class:list={[
+                            "grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center",
+                            i % 2 === 1 &&
+                                "sm:[&>*:first-child]:order-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+                        ]}
+                    >
+                        <Image
+                            class="pixel-frame w-full aspect-[4/3] object-cover"
+                            src={info.image}
+                            alt=""
+                            widths={[360, 640]}
+                            sizes="(min-width: 1024px) 300px, (min-width: 640px) 30vw, 90vw"
+                            draggable="false"
+                            loading="lazy"
+                        />
+                        <p class="leading-relaxed">{info[lang]}</p>
+                    </li>
+                ))
+            }
+        </ol>
+        {
+            !full && (
+                <button type="button" class="pixel-btn text-sm mt-5" data-show-dialog>
+                    <span aria-hidden="true">◀</span> {text.showDialog}
+                </button>
+            )
+        }
+    </div>
+</InfoSection>
+
+<script>
+    import { playSfx } from "../lib/sfx";
+
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    document.querySelectorAll<HTMLElement>("[data-about-dialog]").forEach((box) => {
+        const pages: string[] = JSON.parse(box.dataset.pages!);
+        const t = JSON.parse(box.dataset.labels!);
+        const all = box.parentElement!.querySelector<HTMLElement>("[data-about-all]")!;
+        const $ = <T extends Element = HTMLElement>(sel: string) =>
+            (box.querySelector(sel) ?? all.querySelector(sel)) as T;
+        const images = box.querySelectorAll<HTMLElement>("[data-about-image]");
+        const textEl = $("[data-text]");
+        const arrow = $("[data-arrow]");
+        const live = $("[data-live]");
+        const counter = $("[data-counter]");
+        const prev = $<HTMLButtonElement>("[data-prev]");
+        const nextLabel = $("[data-next-label]");
+
+        let page = 0;
+        let count = 0;
+        let timer: number | undefined;
+
+        const done = () => count >= pages[page].length;
+        const render = () => {
+            textEl.textContent = pages[page].slice(0, count);
+            arrow.hidden = !done();
+            nextLabel.textContent = !done() ? t.skip : page === pages.length - 1 ? t.restart : t.next;
+        };
+
+        /** Reveals the page a few characters at a time, like an RPG dialog box. */
+        const type = () => {
+            clearInterval(timer);
+            count = reduced() ? pages[page].length : 0;
+            render();
+            if (done()) return;
+            timer = window.setInterval(() => {
+                count = Math.min(count + 2, pages[page].length);
+                render();
+                if (done()) clearInterval(timer);
+            }, 22);
+        };
+
+        const show = (n: number) => {
+            page = n;
+            images.forEach((img, i) => img.classList.toggle("hidden", i !== n));
+            counter.textContent = `${n + 1}/${pages.length}`;
+            prev.disabled = n === 0;
+            live.textContent = `${t.page.replace("{n}", n + 1).replace("{total}", pages.length)}. ${pages[n]}`;
+            type();
+        };
+
+        const next = () => {
+            playSfx("text");
+            if (!done()) {
+                clearInterval(timer);
+                count = pages[page].length;
+                return render();
+            }
+            show(page === pages.length - 1 ? 0 : page + 1);
+        };
+
+        $("[data-text-box]").addEventListener("click", next);
+        $("[data-next]").addEventListener("click", next);
+        prev.addEventListener("click", () => show(Math.max(0, page - 1)));
+        $("[data-show-all]").addEventListener("click", () => {
+            box.hidden = true;
+            all.hidden = false;
+        });
+        $("[data-show-dialog]").addEventListener("click", () => {
+            all.hidden = true;
+            box.hidden = false;
+        });
+
+        type();
+    });
+</script>
