@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import PlaceView from "../../components/PlaceView.astro";
+import { pageIds, type PageId } from "../../i18n";
+
+export const getStaticPaths = (() => pageIds.map((place) => ({ params: { place } }))) satisfies GetStaticPaths;
+
+const id = Astro.params.place as PageId;
+---
+
+<Base lang="es" view={id}>
+    <PlaceView lang="es" id={id} />
+</Base>

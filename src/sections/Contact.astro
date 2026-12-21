@@ -1,0 +1,56 @@
+---
+import Icon from "../components/Icon.astro";
+import InfoSection from "../components/InfoSection.astro";
+import PixelIcon from "../components/PixelIcon.astro";
+import { socials, ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    level: 1 | 2;
+}
+
+const { lang, level } = Astro.props;
+
+const text = {
+    en: {
+        title: "Contact",
+        greeting: "Dear traveler,",
+        body: "Have an idea, a role or just want to say hi? Leave a letter in my mailbox and I'll write back as soon as I can.",
+    },
+    es: {
+        title: "Contacto",
+        greeting: "Querido viajero:",
+        body: "¿Tienes una idea, una vacante o solo quieres saludar? Deja una carta en mi buzón y te responderé en cuanto pueda.",
+    },
+}[lang];
+const icons = { LinkedIn: "fa-linkedin", GitHub: "fa-github" } as const;
+---
+
+<InfoSection id="contact" title={text.title} icon="letter" level={level} maxWidth="max-w-3xl">
+    <div class="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] items-center">
+        <div class="mailbox mx-auto" aria-hidden="true">
+            <PixelIcon name="mailbox" class="w-28 h-28 sm:w-36 sm:h-36" />
+            <PixelIcon name="letter" class="mailbox__letter w-10 h-10" />
+        </div>
+
+        {/* A lined paper letter */}
+        <div class="letter-paper p-5 sm:p-6 border-[length:var(--px)] border-px-ink">
+            <p class="font-pixel text-xl mb-2">{text.greeting}</p>
+            <p class="leading-[2rem] mb-3">{text.body}</p>
+            <p class="font-pixel text-right text-px-wood mb-4">— Victor</p>
+            <ul class="flex flex-wrap gap-3">
+                {
+                    socials.map(({ name, href }) => (
+                        <li>
+                            <a class="pixel-btn text-lg" href={href} target="_blank" rel="noopener noreferrer">
+                                <Icon name={icons[name]} class="w-6 h-6" />
+                                <span>{name}</span>
+                                <span class="sr-only">{ui[lang].newTab}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </div>
+    </div>
+</InfoSection>

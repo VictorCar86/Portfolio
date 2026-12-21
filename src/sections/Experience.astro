@@ -1,0 +1,264 @@
+---
+import { getCollection } from "astro:content";
+import Icon from "../components/Icon.astro";
+import InfoSection from "../components/InfoSection.astro";
+import Modal from "../components/Modal.astro";
+import PixelIcon from "../components/PixelIcon.astro";
+import { ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    level: 1 | 2;
+    /** Inside the "read all" page: every quest open, nothing to click. */
+    full: boolean;
+}
+
+const { lang, level, full } = Astro.props;
+
+const text = {
+    en: {
+        title: "Experience",
+        intro: "My quest log: the missions I have taken on so far.",
+        active: "Active quest",
+        done: "Completed",
+        present: "Present",
+        loot: "Loot",
+        month: "1 month",
+        months: "{n} months",
+        locale: "en-US",
+    },
+    es: {
+        title: "Experiencia",
+        intro: "Mi diario de misiones: los encargos que he completado hasta ahora.",
+        active: "Misión activa",
+        done: "Completada",
+        present: "Presente",
+        loot: "Botín",
+        month: "1 mes",
+        months: "{n} meses",
+        locale: "es-ES",
+    },
+}[lang];
+
+// Dates come as "YYYY-MM-DD" or "present" (checked at build time).
+// Built as a local date: new Date("YYYY-MM-DD") would be UTC and can slip a day.
+const parseDate = (value: string) => {
+    if (!value || value === "present") return null;
+    const [yyyy, mm, dd] = value.split("-").map(Number);
+    return new Date(yyyy, mm - 1, dd);
+};
+
+const formatDate = (value: string, month: "long" | "short") =>
+    parseDate(value)?.toLocaleString(text.locale, { month, year: "numeric" }) ?? text.present;
+
+const monthsBetween = (start: string, end: string) => {
+    const a = parseDate(start)!;
+    const b = parseDate(end) || new Date();
+    return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth());
+};
+const xp = (n: number) => `+${n === 1 ? text.month : text.months.replace("{n}", String(n))} XP`;
+
+// Cloudinary resizes and picks the best format: thumbnails stay small.
+const thumb = (src: string) =>
+    src.includes("res.cloudinary.com") ? src.replace("/upload/", "/upload/w_480,f_auto,q_auto/") : src;
+
+// Most recent first: active quests on top.
+const time = (end: string) => parseDate(end)?.getTime() ?? Infinity;
+const quests = (await getCollection("experience"))
+    .map((entry) => entry.data)
+    .sort((a, b) => time(b.end) - time(a.end));
+
+const Heading = `h${level + 1}` as "h2" | "h3";
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+---
+
+<InfoSection id="experience" title={text.title} icon="hammer" level={level}>
+    <PixelIcon name="leaf" class="absolute top-3 right-4 w-10 h-10 sm:w-12 sm:h-12" />
+    <p class="mb-5 max-w-xl">{text.intro}</p>
+    <ol class="grid gap-5">
+        {
+            quests.map((job, index) => {
+                const active = !parseDate(job.end);
+                // The active quest starts open; any number can be open at once.
+                const open = full || index === 0;
+                const panelId = `quest-${index}`;
+                const info = job[lang];
+                const summary = (
+                    <span class="flex flex-col gap-1.5 text-left">
+                        <span
+                            class:list={[
+                                "self-start inline-flex items-center gap-1.5 px-2 py-0.5 font-pixel text-xs sm:text-sm uppercase tracking-wide",
+                                active ? "bg-px-honey text-px-ink" : "bg-px-moss text-px-paper",
+                            ]}
+                        >
+                            <span class:list={[active && "animate-blink"]} aria-hidden="true">
+                                {active ? "●" : "✓"}
+                            </span>
+                            {active ? text.active : text.done}
+                        </span>
+                        <span class="font-pixel text-xl sm:text-2xl leading-tight text-px-ink">
+                            {info.title}
+                        </span>
+                        <span class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:text-base text-px-bark">
+                            <span class="inline-flex items-center gap-1.5">
+                                <Icon name="fa-reg-building" /> {job.company}
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <Icon name="io-md-time" />
+                                <span class="md:hidden">
+                                    {formatDate(job.start, "short")} – {formatDate(job.end, "short")}
+                                </span>
+                                <span class="hidden md:inline">
+                                    {formatDate(job.start, "long")} – {formatDate(job.end, "long")}
+                                </span>
+                            </span>
+                            <span
+                                class="font-pixel text-px-moss"
+                                data-xp-start={active ? job.start : undefined}
+                                data-xp-one={text.month}
+                                data-xp-many={text.months}
+                            >
+                                {xp(monthsBetween(job.start, job.end))}
+                            </span>
+                        </span>
+                    </span>
+                );
+
+                return (
+                    <li>
+                        <article class="pixel-frame">
+                            <Heading class="font-body text-base font-medium">
+                                {full ? (
+                                    <div class="p-4 sm:p-5">{summary}</div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        data-quest-toggle
+                                        aria-expanded={String(open)}
+                                        aria-controls={panelId}
+                                        class="group flex w-full items-start justify-between gap-3 p-4 sm:p-5 hover:bg-px-cream"
+                                    >
+                                        {summary}
+                                        <span
+                                            class="mt-1 font-pixel text-px-wood transition-transform duration-150 ease-[steps(2,end)] group-aria-expanded:rotate-90"
+                                            aria-hidden="true"
+                                        >
+                                            ▶
+                                        </span>
+                                    </button>
+                                )}
+                            </Heading>
+
+                            <div
+                                id={panelId}
+                                hidden={!open}
+                                class="grid px-4 pb-5 sm:px-5 gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start"
+                            >
+                                <div>
+                                    <p class="leading-relaxed mb-3">{info.description}</p>
+                                    {job.url && (
+                                        <a
+                                            class="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 decoration-2 decoration-px-honey hover:text-px-wood min-h-[44px]"
+                                            href={job.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            <Icon name="fa-reg-building" />
+                                            {job.company}
+                                            <span class="sr-only">{ui[lang].newTab}</span>
+                                        </a>
+                                    )}
+                                </div>
+                                {job.images.length > 0 && (
+                                    <div>
+                                        <p class="font-pixel text-px-wood mb-2">{text.loot}</p>
+                                        <ul
+                                            class="grid grid-cols-2 gap-2 sm:gap-3"
+                                            style="grid-auto-rows: minmax(0, 120px)"
+                                        >
+                                            {job.images.map((image) => {
+                                                const img = (
+                                                    <img
+                                                        class:list={[
+                                                            "w-full h-full object-cover",
+                                                            image.choosable &&
+                                                                "transition-transform duration-150 ease-[steps(2,end)] group-hover:scale-105",
+                                                            image.choosable && image.expanded && "object-top",
+                                                        ]}
+                                                        src={thumb(image.src)}
+                                                        alt={image.title}
+                                                        draggable="false"
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                    />
+                                                );
+                                                const modalId = `loot-${slug(image.title)}`;
+                                                return (
+                                                    <li
+                                                        class:list={[
+                                                            "relative overflow-hidden bg-px-cream border-[length:var(--px)] border-px-ink",
+                                                            image.expanded && "col-span-2",
+                                                        ]}
+                                                    >
+                                                        {image.choosable ? (
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    class="group block w-full h-full"
+                                                                    data-open-modal={modalId}
+                                                                    aria-haspopup="dialog"
+                                                                >
+                                                                    {img}
+                                                                    <span
+                                                                        class="absolute bottom-1 right-1 px-1.5 bg-px-ink text-px-honey font-pixel text-xs"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        +
+                                                                    </span>
+                                                                </button>
+                                                                <Modal id={modalId} title={image.title} lang={lang}>
+                                                                    <template>
+                                                                        <img
+                                                                            class="w-full"
+                                                                            src={image.src}
+                                                                            alt={image.title}
+                                                                            draggable="false"
+                                                                        />
+                                                                    </template>
+                                                                </Modal>
+                                                            </>
+                                                        ) : (
+                                                            img
+                                                        )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        </article>
+                    </li>
+                );
+            })
+        }
+    </ol>
+</InfoSection>
+
+<script>
+    document.querySelectorAll<HTMLButtonElement>("[data-quest-toggle]").forEach((button) =>
+        button.addEventListener("click", () => {
+            const open = button.getAttribute("aria-expanded") !== "true";
+            button.setAttribute("aria-expanded", String(open));
+            document.getElementById(button.getAttribute("aria-controls")!)!.hidden = !open;
+        }),
+    );
+
+    // The page is static: count the months of active quests up to today.
+    document.querySelectorAll<HTMLElement>("[data-xp-start]").forEach((el) => {
+        const [y, m] = el.dataset.xpStart!.split("-").map(Number);
+        const now = new Date();
+        const n = Math.max(1, (now.getFullYear() - y) * 12 + now.getMonth() - (m - 1));
+        el.textContent = `+${n === 1 ? el.dataset.xpOne : el.dataset.xpMany!.replace("{n}", String(n))} XP`;
+    });
+</script>

@@ -1,0 +1,51 @@
+---
+/*
+ * The maple leaf behind the portrait (the original cozy detail), now in pixels.
+ * Click it: it falls in steps, pixel leaves rain from the sides and a new leaf grows back.
+ */
+import PixelIcon from "./PixelIcon.astro";
+import { ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    class?: string;
+}
+
+const { lang, class: className } = Astro.props;
+---
+
+<button
+    type="button"
+    data-pixel-leaf
+    aria-label={ui[lang].shakeLeaf}
+    aria-disabled="false"
+    class:list={["pixel-leaf pixel-leaf--idle", className]}
+>
+    <PixelIcon name="maple" class="w-full h-full" />
+</button>
+
+<script>
+    import { pixelRainSides, preloadSprites } from "../lib/pixelBurst";
+    import { playSfx } from "../lib/sfx";
+
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    document.querySelectorAll<HTMLButtonElement>("[data-pixel-leaf]").forEach((leaf) => {
+        let state = "idle"; // idle | falling | growing
+        const set = (next: string) => {
+            leaf.classList.remove(`pixel-leaf--${state}`);
+            state = next;
+            leaf.classList.add(`pixel-leaf--${state}`);
+            leaf.setAttribute("aria-disabled", String(state !== "idle"));
+        };
+        preloadSprites(["maple", "leaf"]);
+        leaf.addEventListener("click", () => {
+            if (state !== "idle") return;
+            playSfx("leaf");
+            pixelRainSides(["maple", "leaf"]);
+            set("falling");
+            setTimeout(() => set("growing"), reduced() ? 300 : 2600);
+            setTimeout(() => set("idle"), reduced() ? 600 : 3600);
+        });
+    });
+</script>

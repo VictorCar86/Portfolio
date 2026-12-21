@@ -1,0 +1,193 @@
+---
+import Icon from "./Icon.astro";
+import PixelIcon from "./PixelIcon.astro";
+import { HUB, otherLang, pageIds, pathFor, places, ui, type Lang, type ViewId } from "../i18n";
+
+interface Props {
+    lang: Lang;
+    view: ViewId;
+}
+
+const { lang, view } = Astro.props;
+const t = ui[lang];
+const next = otherLang(lang);
+const links = pageIds.map((id) => ({ id, href: pathFor(lang, id), ...places[id] }));
+const current = (id: ViewId) => (view === id ? "page" : undefined);
+---
+
+<nav
+    class="fixed inset-x-0 top-0 z-50 h-[var(--nav-h)] bg-px-night/95 text-px-paper border-b-[length:var(--px)] border-px-ink"
+    aria-label={t.main}
+>
+    <div class="flex items-center justify-between h-full max-w-6xl mx-auto px-3 sm:px-5">
+        <a
+            href={pathFor(lang, HUB)}
+            data-place="hub"
+            class="flex items-center gap-2 min-h-[44px] font-pixel text-lg text-px-honey"
+            aria-current={current(HUB)}
+        >
+            <PixelIcon name="cabin" class="w-7 h-7" />
+            <span>Victor<span class="text-px-paper">Car86</span></span>
+        </a>
+
+        {/* Desktop links */}
+        <ul class="hidden lg:flex items-center gap-1 font-pixel">
+            {
+                links.map((r) => (
+                    <li>
+                        <a
+                            href={r.href}
+                            data-place={r.id}
+                            aria-current={current(r.id)}
+                            class:list={[
+                                "block px-3 py-2 border-b-[length:var(--px)] transition-colors",
+                                view === r.id
+                                    ? "border-px-honey text-px-honey"
+                                    : "border-transparent hover:text-px-honey",
+                            ]}
+                        >
+                            {r[lang].label}
+                        </a>
+                    </li>
+                ))
+            }
+            <li class="ml-2">
+                <button
+                    class="pixel-btn pixel-btn--ghost text-sm !min-h-[36px] !py-1 !px-2"
+                    type="button"
+                    data-sound-toggle
+                    aria-pressed="false"
+                    aria-label={t.sound}
+                    title={t.sound}
+                >
+                    <Icon name="md-volume-up" class="sound-on w-5 h-5" />
+                    <Icon name="md-volume-off" class="sound-off w-5 h-5" />
+                </button>
+            </li>
+            <li>
+                <a
+                    class="pixel-btn pixel-btn--ghost text-sm !min-h-[36px] !py-1"
+                    href={pathFor(next, view)}
+                    hreflang={next}
+                    lang={next}
+                    data-lang-switch
+                    aria-label={t.switchLang}
+                >
+                    <Icon name="md-language" class="w-5 h-5" />
+                    <span>{next.toUpperCase()}</span>
+                </a>
+            </li>
+        </ul>
+
+        {/* Mobile controls */}
+        <div class="flex items-center gap-2 lg:hidden">
+            <button
+                class="pixel-btn pixel-btn--ghost text-sm !min-h-[40px] !min-w-[44px] !py-1 !px-2"
+                type="button"
+                data-sound-toggle
+                aria-pressed="false"
+                aria-label={t.sound}
+                title={t.sound}
+            >
+                <Icon name="md-volume-up" class="sound-on w-5 h-5" />
+                <Icon name="md-volume-off" class="sound-off w-5 h-5" />
+            </button>
+            <a
+                class="pixel-btn pixel-btn--ghost text-sm !min-h-[40px] !py-1 !px-2"
+                href={pathFor(next, view)}
+                hreflang={next}
+                lang={next}
+                data-lang-switch
+                aria-label={t.switchLang}
+            >
+                <Icon name="md-language" class="w-5 h-5" />
+                <span>{next.toUpperCase()}</span>
+            </a>
+            <button
+                id="menu-button"
+                class="pixel-btn !min-h-[40px] !min-w-[44px] !px-2"
+                type="button"
+                aria-expanded="false"
+                aria-controls="mobile-menu"
+                aria-label={t.menu}
+            >
+                <span class="font-pixel text-lg leading-none" aria-hidden="true">☰</span>
+            </button>
+        </div>
+    </div>
+
+    <div
+        id="mobile-menu"
+        hidden
+        class="lg:hidden fixed inset-x-0 top-[var(--nav-h)] bottom-0 overflow-y-auto bg-px-night px-4 py-6 animate-pixel-pop"
+    >
+        <ul class="grid gap-3 max-w-md mx-auto font-pixel">
+            <li>
+                <a
+                    href={pathFor(lang, HUB)}
+                    data-place="hub"
+                    class="pixel-btn pixel-btn--ghost w-full !justify-start text-lg"
+                    aria-current={current(HUB)}
+                >
+                    <PixelIcon name="map" class="w-7 h-7" />
+                    {t.map}
+                </a>
+            </li>
+            {
+                links.map((r) => (
+                    <li>
+                        <a
+                            href={r.href}
+                            data-place={r.id}
+                            aria-current={current(r.id)}
+                            class:list={[
+                                "pixel-btn w-full !justify-start text-lg",
+                                view !== r.id && "pixel-btn--ghost",
+                            ]}
+                        >
+                            <PixelIcon name={r.icon} class="w-7 h-7" />
+                            {r[lang].label}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+    </div>
+</nav>
+
+<style is:global>
+    html[data-sound="on"] .sound-off,
+    html:not([data-sound="on"]) .sound-on {
+        display: none;
+    }
+</style>
+
+<script>
+    const button = document.getElementById("menu-button") as HTMLButtonElement;
+    const panel = document.getElementById("mobile-menu") as HTMLElement;
+    const glyph = button.querySelector("span") as HTMLElement;
+
+    const onKey = (e: KeyboardEvent) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        setOpen(false);
+        button.focus();
+    };
+
+    const setOpen = (open: boolean) => {
+        panel.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+        glyph.textContent = open ? "✕" : "☰";
+        document.body.style.overflow = open ? "hidden" : "";
+        if (open) {
+            panel.querySelector("a")?.focus();
+            window.addEventListener("keydown", onKey);
+        } else {
+            window.removeEventListener("keydown", onKey);
+        }
+    };
+
+    button.addEventListener("click", () => setOpen(panel.hidden));
+    // Coming back through the history (bfcache) shows the page with the menu closed.
+    window.addEventListener("pageshow", () => setOpen(false));
+</script>

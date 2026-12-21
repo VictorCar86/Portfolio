@@ -1,0 +1,38 @@
+---
+/*
+ * A section of the portfolio. It renders an <h1> when it is the page's own view and
+ * an <h2> inside the "read all" page (`level`).
+ */
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+    id: string;
+    title: string;
+    icon: string;
+    level: 1 | 2;
+    maxWidth?: string;
+    class?: string;
+}
+
+const { id, title, icon, level, maxWidth = "max-w-5xl", class: className } = Astro.props;
+const Heading = level === 1 ? "h1" : "h2";
+const headingId = `${id}-title`;
+---
+
+<section
+    id={id}
+    aria-labelledby={headingId}
+    class:list={["relative w-full px-4 py-6 sm:px-6 sm:py-8", className]}
+>
+    <div class:list={["relative mx-auto pixel-frame px-4 py-5 sm:px-7 sm:py-7 overflow-hidden", maxWidth]}>
+        <Heading
+            id={headingId}
+            tabindex="-1"
+            class="relative z-30 inline-block mb-5 px-3 py-1 font-pixel text-2xl sm:text-3xl font-bold text-px-paper bg-px-bark shadow-[var(--px)_var(--px)_0_0_var(--px-ink)]"
+        >
+            {title}{" "}
+            <PixelIcon name={icon} class="inline-block w-7 h-7 -mt-1" />
+        </Heading>
+        <slot />
+    </div>
+</section>

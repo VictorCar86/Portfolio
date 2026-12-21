@@ -2,33 +2,27 @@
   "name": "portfolio",
   "version": "2.2.0",
   "description": "",
-  "main": "index.js",
   "keywords": [],
   "author": "VictorCar86",
   "license": "MIT",
   "engines": {
-    "node": "20.18.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "clsx": "^2.1.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-icons": "^4.4.0",
-    "zustand": "^5.0.0"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.8",
     "eslint-config-prettier": "^9.1.0",
     "postcss": "^8.4.16",
     "postcss-preset-env": "^7.7.2",
     "prettier": "^3.3.3",
-    "tailwindcss": "^3.1.8",
-    "vite": "^6.2.0"
-  }
+    "tailwindcss": "^3.4.19"
+  },
+  "dependencies": {
+    "astro": "^6.4.8"
+  },
+  "type": "module"
 }

@@ -1,0 +1,64 @@
+---
+/* Hero of the village map: who I am, in one glance. */
+import { Image } from "astro:assets";
+import Icon from "./Icon.astro";
+import PixelLeaf from "./PixelLeaf.astro";
+import profileImg from "../assets/images/profile.webp";
+import { socials, ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const icons = { LinkedIn: "fa-linkedin", GitHub: "fa-github" } as const;
+---
+
+<section
+    class="flex flex-col-reverse md:flex-row items-center justify-center gap-6 md:gap-10 animate-pixel-pop"
+    aria-labelledby="hero-title"
+>
+    <div
+        class="pixel-frame w-full md:w-auto max-w-xl px-5 py-5 sm:px-7 sm:py-6 text-center md:text-left"
+    >
+        <p class="font-pixel text-sm sm:text-base text-px-wood mb-1">{t.hello}</p>
+        <h1
+            id="hero-title"
+            class="font-pixel font-bold text-[clamp(1.9rem,6vw,3.25rem)] leading-[1.05] text-px-ink text-pixel-shadow"
+        >
+            Victor Manuel Carreño Peña
+        </h1>
+        <p class="mt-3 font-pixel text-xl sm:text-2xl text-px-moss">
+            {t.role}
+            <span class="inline-block ml-1 animate-blink" aria-hidden="true">_</span>
+        </p>
+        <ul class="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
+            {
+                socials.map(({ name, href }) => (
+                    <li>
+                        <a class="pixel-btn text-base" href={href} target="_blank" rel="noopener noreferrer">
+                            <Icon name={icons[name]} class="w-5 h-5" />
+                            <span>{name}</span>
+                            <span class="sr-only">{t.newTab}</span>
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+    </div>
+
+    <div class="relative shrink-0 w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 lg:w-72 lg:h-72">
+        <PixelLeaf lang={lang} class="absolute -inset-[14%] z-0" />
+        <Image
+            class="relative z-10 pointer-events-none w-[88%] h-[88%] m-[6%] object-cover rounded-full border-[length:var(--px)] border-px-ink shadow-[6px_6px_0_0_rgb(43_29_20/0.45)] select-none"
+            draggable="false"
+            src={profileImg}
+            alt="Victor Carreño"
+            widths={[160, 256, 376]}
+            sizes="(min-width: 1024px) 254px, (min-width: 768px) 226px, (min-width: 640px) 198px, 155px"
+            loading="eager"
+            fetchpriority="high"
+        />
+    </div>
+</section>

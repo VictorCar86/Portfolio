@@ -1,0 +1,121 @@
+---
+import Hero from "./Hero.astro";
+import PixelIcon from "./PixelIcon.astro";
+import { pageIds, pathFor, places, ui, type Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+---
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pt-[calc(var(--nav-h)+1.5rem)] pb-16 sm:pb-24">
+    <div class="min-h-[min(60dvh,560px)] flex items-center justify-center">
+        <Hero lang={lang} />
+    </div>
+
+    <section aria-labelledby="map-title" class="mt-8 sm:mt-10">
+        <div class="pixel-frame pixel-frame--dark inline-block px-4 py-2 mb-5">
+            <h2 id="map-title" class="font-pixel text-xl sm:text-2xl text-px-honey">
+                {t.whereTo}
+            </h2>
+        </div>
+        <p id="map-help" class="sr-only">{t.mapHelp}</p>
+        <ul
+            id="village-map"
+            aria-describedby="map-help"
+            class="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        >
+            {
+                pageIds.map((id) => {
+                    const p = places[id][lang];
+                    return (
+                        <li class="h-full">
+                            <a
+                                data-menu-item
+                                data-place={id}
+                                href={pathFor(lang, id)}
+                                class:list={[
+                                    "group pixel-frame flex items-center gap-4 h-full min-h-[88px] px-4 py-3",
+                                    "hover:-translate-y-0.5 focus-visible:-translate-y-0.5 transition-transform duration-100 ease-[steps(2,end)]",
+                                    "focus-visible:bg-px-cream hover:bg-px-cream",
+                                    id === "all" && "!bg-px-cream",
+                                ]}
+                            >
+                                <span
+                                    class="w-4 shrink-0 font-pixel text-px-ember opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-hover:animate-nudge-x group-focus-visible:animate-nudge-x"
+                                    aria-hidden="true"
+                                >
+                                    ▶
+                                </span>
+                                <PixelIcon
+                                    name={places[id].icon}
+                                    class="w-12 h-12 sm:w-14 sm:h-14 shrink-0"
+                                />
+                                <span class="min-w-0">
+                                    <span class="block font-pixel text-xl sm:text-2xl leading-tight text-px-ink">
+                                        {p.place}
+                                    </span>
+                                    <span class="block text-sm sm:text-base text-px-bark">
+                                        {p.label} · {p.hint}
+                                    </span>
+                                </span>
+                            </a>
+                        </li>
+                    );
+                })
+            }
+        </ul>
+    </section>
+</div>
+
+<script>
+    /*
+     * Arrow-key navigation like a game menu. Up/Down jump between rows of the
+     * responsive grid (works for 1, 2 or 3 columns), Left/Right move in order.
+     */
+    const list = document.getElementById("village-map") as HTMLElement;
+
+    const moveFocus = (current: Element, key: string): HTMLElement | null => {
+        const items = [...list.querySelectorAll<HTMLElement>("[data-menu-item]")];
+        const index = items.indexOf(current as HTMLElement);
+        if (index === -1) return null;
+
+        if (key === "Home") return items[0];
+        if (key === "End") return items[items.length - 1];
+        if (key === "ArrowRight") return items[(index + 1) % items.length];
+        if (key === "ArrowLeft") return items[(index - 1 + items.length) % items.length];
+
+        const rect = (el: Element) => el.getBoundingClientRect();
+        const from = rect(current);
+        const cx = from.left + from.width / 2;
+        const down = key === "ArrowDown";
+        const candidates = items.filter((el) => {
+            const r = rect(el);
+            return down ? r.top > from.top + 2 : r.top < from.top - 2;
+        });
+        if (!candidates.length) return items[down ? 0 : items.length - 1];
+        const tops = candidates.map((el) => rect(el).top);
+        const rowTop = down ? Math.min(...tops) : Math.max(...tops);
+        const row = candidates.filter((el) => Math.abs(rect(el).top - rowTop) < 2);
+        return row.reduce((best, el) => {
+            const r = rect(el);
+            const b = rect(best);
+            return Math.abs(r.left + r.width / 2 - cx) < Math.abs(b.left + b.width / 2 - cx)
+                ? el
+                : best;
+        });
+    };
+
+    const keys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+    list.addEventListener("keydown", (e) => {
+        if (!keys.includes(e.key) || !document.activeElement) return;
+        const next = moveFocus(document.activeElement, e.key);
+        if (next) {
+            e.preventDefault();
+            next.focus();
+        }
+    });
+</script>

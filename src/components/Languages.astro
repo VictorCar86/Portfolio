@@ -1,0 +1,47 @@
+---
+import { Image } from "astro:assets";
+import Icon from "./Icon.astro";
+import PixelIcon from "./PixelIcon.astro";
+import SpainIcon from "../assets/images/spain.webp";
+import { CEFR, cefrLabel, spokenLanguages } from "../data/languages";
+import type { Lang } from "../i18n";
+
+interface Props {
+    lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<ul class="grid gap-4 sm:grid-cols-2">
+    {
+        spokenLanguages[lang].map((l) => (
+            <li class="flex items-center gap-4 p-3 bg-px-cream border-[length:var(--px)] border-px-ink">
+                <span
+                    class="w-14 h-14 shrink-0 overflow-hidden border-[length:var(--px)] border-px-ink bg-px-paper"
+                    aria-hidden="true"
+                >
+                    {l.flag === "uk" ? (
+                        <Icon name="uk-flag" class="w-full h-full" />
+                    ) : (
+                        <Image class="w-full h-full object-cover" src={SpainIcon} alt="" width={48} height={48} densities={[1, 2]} />
+                    )}
+                </span>
+                <div class="min-w-0">
+                    <p class="font-pixel text-xl">{l.name}</p>
+                    <p class="sr-only">{cefrLabel[lang](l.name, l.level, l.label)}</p>
+                    <div class="flex items-center gap-2" aria-hidden="true">
+                        <span class="flex gap-1">
+                            {CEFR.map((_, i) => (
+                                <PixelIcon name={i < l.filled ? "heart" : "heartEmpty"} class="w-5 h-5" />
+                            ))}
+                        </span>
+                    </div>
+                    <p class="text-sm text-px-bark" aria-hidden="true">
+                        {l.level ? `${l.level} · ${l.label}` : l.label}
+                    </p>
+                </div>
+            </li>
+        ))
+    }
+</ul>

@@ -1,0 +1,22 @@
+---
+/*
+ * Inline SVG icon from src/icons/ (brand logos and UI glyphs, exported once from the
+ * old react-icons set). Rendered at build time: no icon library reaches the browser.
+ */
+import type { HTMLAttributes } from "astro/types";
+
+const files = import.meta.glob<{ default: (props: Record<string, unknown>) => unknown }>(
+    "../icons/*.svg",
+    { eager: true },
+);
+
+interface Props extends HTMLAttributes<"svg"> {
+    name: string;
+}
+
+const { name, class: className = "w-[1em] h-[1em]", ...rest } = Astro.props;
+const Svg = files[`../icons/${name}.svg`]?.default;
+if (!Svg) throw new Error(`[Icon] unknown icon "${name}"`);
+---
+
+<Svg class={className} aria-hidden="true" focusable="false" {...rest} />
